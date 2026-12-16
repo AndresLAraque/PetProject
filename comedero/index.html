@@ -178,8 +178,12 @@
   }
 
   function anotarEvento(e) {
+    // si la pagina esta dentro de IA LAB, avisarle para que los animales 3D coman o beban
+    const accion = e.tipo === 'porcion' ? 'croquetas' : e.tipo === 'agua' ? 'agua' : null;
+    if (accion && window.parent !== window) window.parent.postMessage({ tipo: 'comedero', accion }, '*');
     const texto = e.tipo === 'deteccion' ? 'Se detectó una mascota'
-      : e.tipo === 'porcion' ? 'Porción servida (' + (e.origen || '?') + ')' : e.tipo;
+      : e.tipo === 'porcion' ? 'Porción servida (' + (e.origen || '?') + ')'
+      : e.tipo === 'agua' ? 'Agua servida (' + (e.origen || '?') + ')' : e.tipo;
     const li = document.createElement('li');
     li.textContent = new Date().toLocaleTimeString() + ' · ' + texto;
     $('eventos').prepend(li);

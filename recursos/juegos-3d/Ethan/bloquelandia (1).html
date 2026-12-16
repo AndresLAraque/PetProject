@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Bloquelandia</title>
+<meta name="claude:search" content="Bloquelandia es un juego 3D de bloques para dos jugadores en pantalla dividida. Puedes caminar, saltar, romper y colocar bloques en una isla. Es un juego sandbox de construcción con cubos.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--panel:#23314f;--tx:#fff;--hi:#ffd23f;color-scheme:light dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
+body{margin:0;height:100%;overflow:hidden;background:#8fd0f5;color:var(--tx);font:15px system-ui,sans-serif;user-select:none;-webkit-user-select:none;position:relative}
+canvas{display:block;touch-action:none}
+.p{position:absolute;background:var(--panel);border:3px solid #101828;color:var(--tx)}
+#info{top:8px;left:8px;right:8px;max-width:430px;padding:8px 10px}
+#info b{font-size:18px;color:var(--hi)}
+.cruz{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:28px;pointer-events:none;text-shadow:0 0 3px #000}
+.v{position:absolute;pointer-events:none;border:2px solid #101828;box-sizing:border-box}
+.v .f{position:absolute;left:0;right:0;bottom:6px}
+.f{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+button{font:bold 14px system-ui,sans-serif;background:var(--panel);color:var(--tx);border:3px solid #101828;min-width:42px;height:46px;touch-action:none}
+button.on{border-color:var(--hi);color:var(--hi)}
+</style></head><body>
+<div class="v"><div class="cruz">+</div><div class="f"></div></div>
+<div class="v"><div class="cruz">+</div><div class="f"></div></div>
+<div id="info" class="p"><b>Bloquelandia para 2</b><br>Jugador 1: W S caminar, A D girar, T G mirar, espacio saltar, E usar, Q cambiar.<br>Jugador 2: flechas, O L mirar, Enter saltar, P usar, M cambiar.<br>En pantalla táctil: botones, arrastrar y tocar en tu mitad.</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const N=320,H=24,C=16,W=N/C,datos=new Uint8Array(N*H*N),sucios=new Set();
+const key=(x,y,z)=>x<0||z<0||y<0||x>=N||z>=N||y>=H?-1:(x*N+z)*H+y;
+const mundo={
+  has:k=>k>=0&&datos[k]>0,
+  set(k,t){if(k>=0){datos[k]=t+1;marcar(k)}},
+  delete(k){datos[k]=0;marcar(k)}
+};
+function marcar(k){
+  const c=k/H|0,x=c/N|0,z=c%N;
+  [[0,0],[1,0],[-1,0],[0,1],[0,-1]].forEach(([a,b])=>sucios.add(Math.floor((x+a)/C)+','+Math.floor((z+b)/C)));
+}
+const tipos=[['Pasto','#5cbf4a'],['Tierra','#9a6438'],['Piedra','#8b8f99'],['Madera','#c08a45'],['Cristal de sol','#ffd23f'],['Hojas','#2f8f52']];
+const escena=new THREE.Scene();escena.background=new THREE.Color('#8fd0f5');escena.fog=new THREE.Fog('#8fd0f5',30,70);
+const cam=new THREE.PerspectiveCamera(75,1,.1,100);cam.rotation.order='YXZ';
+const ren=new THREE.WebGLRenderer();document.body.prepend(ren.domElement);
+const hemi=new THREE.HemisphereLight(0xffffff,0x667755,.9);escena.add(hemi);
+const noche=new THREE.Color('#0b1238'),dia=new THREE.Color('#8fd0f5');
+const sol=new THREE.DirectionalLight(0xffffff,.4);sol.position.set(3,8,5);escena.add(sol);
+const geo=new THREE.BoxGeometry(1,1,1);
+const materiales=tipos.map(([,c])=>{
+  const cv=document.createElement('canvas');cv.width=cv.height=8;const g=cv.getContext('2d');
+  g.fillStyle=c;g.fillRect(0,0,8,8);
+  for(let i=0;i<64;i++){g.fillStyle=Math.random()<.5?'rgba(0,0,0,.14)':'rgba(255,255,255,.1)';if(Math.random()<.6)g.fillRect(i%8,i/8|0,1,1)}
+  const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;
+  return new THREE.MeshLambertMaterial({map:t});
+});
+const aldeas=[[160,160],[60,70],[250,60],[70,250],[255,245]];
+const suelo=(x,z)=>{
+  const h=4+Math.sin(x/11)*1.8+Math.cos(z/9)*1.8;
+  const d=Math.min(...aldeas.map(([a,b])=>Math.hypot(x-a,z-b)));
+  const m=Math.max(0,Math.min(1,(d-22)/10));
+  return Math.round(4+(h-4)*m);
+};
+const poner=(x,y,z,t)=>{const k=key(x,y,z);if(k>=0)datos[k]=t+1};
+for(let x=0;x<N;x++)for(let z=0;z<N;z++){
+  const h=suelo(x,z);
+  for(let y=0;y<=h;y++)poner(x,y,z,y==h?0:y>h-3?1:2);
+}
+for(let i=0;i<700;i++){
+  const x=3+Math.random()*(N-6)|0,z=3+Math.random()*(N-6)|0;
+  if(aldeas.some(([a,b])=>Math.hypot(x-a,z-b)<24))continue;
+  const y=suelo(x,z)+1;
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++)for(let j=3;j<=5;j++)if(Math.abs(a)+Math.abs(b)+j<8)poner(x+a,y+j,z+b,5);
+  for(let j=0;j<4;j++)poner(x,y+j,z,3);
+}
+aldeas.forEach(([cx,cz])=>{
+  for(let i=-18;i<=18;i++)for(let j=-1;j<=1;j++){poner(cx+i,4,cz+j,1);poner(cx+j,4,cz+i,1)}
+  [[-12,-9],[6,-9],[-12,5],[6,5],[14,-9],[-19,5]].forEach(([ox,oz])=>{
+    for(let a=0;a<7;a++)for(let b=0;b<6;b++){
+      poner(cx+ox+a,4,cz+oz+b,2);
+      for(let y=5;y<8;y++){
+        const borde=a==0||a==6||b==0||b==5,puerta=a==3&&b==(oz<0?5:0)&&y<7;
+        if(borde&&!puerta)poner(cx+ox+a,y,cz+oz+b,y==6&&(a==1||a==5||b==2)?4:3);
+      }
+      poner(cx+ox+a,8,cz+oz+b,1);
+      if(a>0&&a<6&&b>0&&b<5)poner(cx+ox+a,9,cz+oz+b,1);
+    }
+  });
+});
+const lados=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],M=new THREE.Matrix4(),trozos=new Map();
+function construir(cx,cz){
+  const id=cx+','+cz;(trozos.get(id)||[]).forEach(m=>{escena.remove(m);m.dispose()});
+  const listas=tipos.map(()=>[]);
+  for(let x=cx*C;x<cx*C+C;x++)for(let z=cz*C;z<cz*C+C;z++)for(let y=0;y<H;y++){
+    const t=datos[key(x,y,z)];
+    if(t&&lados.some(([a,b,c])=>y+b>=0&&!mundo.has(key(x+a,y+b,z+c))))listas[t-1].push([x,y,z]);
+  }
+  trozos.set(id,listas.flatMap((l,t)=>{
+    if(!l.length)return[];
+    const m=new THREE.InstancedMesh(geo,materiales[t],l.length);
+    l.forEach((p,i)=>{M.setPosition(...p);m.setMatrixAt(i,M)});
+    m.celdas=l;m.frustumCulled=false;escena.add(m);return[m];
+  }));
+  sucios.delete(id);
+}
+function cercanos(j){
+  const lista=[],a=j.x/C|0,b=j.z/C|0;
+  for(let x=a-4;x<=a+4;x++)for(let z=b-4;z<=b+4;z++){
+    if(x<0||z<0||x>=W||z>=W)continue;
+    const id=x+','+z;if(!trozos.has(id)||sucios.has(id))construir(x,z);
+    lista.push(...trozos.get(id));
+  }
+  return lista;
+}
+function pieza(g,w,h,d,color,x,y,z){const p=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));p.position.set(x,y,z);g.add(p)}
+function altura(x,z){let y=H;while(y>0&&!mundo.has(key(Math.round(x),y-1,Math.round(z))))y--;return y}
+const animales=[];
+const clases={
+  perro:['#a9743f','#8a5a2b'],oveja:['#f4f1e8','#4a3f38'],zombi:['#3f8f8a','#5f9e4a'],aldeano:['#7a4f35','#d8a47f']
+};
+function criatura(tipo,x,z){
+  const g=new THREE.Group(),[col,cara]=clases[tipo];
+  if(tipo=='perro'||tipo=='oveja'){
+    const e=tipo=='perro'?.75:1;
+    pieza(g,.55,.45,.85,col,0,.55,0);pieza(g,.4,.4,.35,cara,0,.85,-.55);
+    [-.18,.18].forEach(a=>[-.3,.3].forEach(b=>pieza(g,.14,.34,.14,cara,a,.17,b)));
+    if(tipo=='perro'){[-.13,.13].forEach(a=>pieza(g,.1,.18,.08,'#5a3a1a',a,1.12,-.5));pieza(g,.1,.1,.4,col,0,.75,.55)}
+    g.scale.setScalar(e);
+  }else{
+    pieza(g,.46,.46,.46,cara,0,1.47,0);pieza(g,.5,.65,.3,col,0,.92,0);
+    [-.11,.11].forEach(a=>pieza(g,.08,.07,.02,'#111111',a,1.52,-.24));
+    [-.13,.13].forEach(a=>pieza(g,.18,.6,.2,'#2b3550',a,.3,0));
+    if(tipo=='zombi')[-.33,.33].forEach(a=>pieza(g,.16,.16,.65,cara,a,1.12,-.35));
+    else{pieza(g,.11,.24,.12,'#b57f5c',0,1.38,-.28);pieza(g,.66,.18,.34,col,0,1.02,-.06)}
+  }
+  g.position.set(x,altura(x,z)-.5,z);g.rotation.y=Math.random()*6;g.tipo=tipo;escena.add(g);animales.push(g);
+}
+const azar=r=>(Math.random()-.5)*r;
+aldeas.forEach(([x,z])=>{
+  for(let i=0;i<8;i++)criatura('aldeano',x+azar(30),z+azar(3));
+  for(let i=0;i<3;i++)criatura('perro',x+azar(3),z+6+azar(20));
+});
+for(let i=0;i<150;i++)criatura(i%2?'oveja':'zombi',20+Math.random()*280,20+Math.random()*280);
+for(let i=0;i<5;i++){criatura('oveja',150+azar(8),185+azar(8));criatura('zombi',185+azar(10),175+azar(10))}
+const nombres=['Romper',...tipos.slice(0,5).map(t=>t[0])],teclas={};
+const jug=[['#e8453c',158,['w','s','a','d','t','g',' ','e','q']],['#2d6cdf',162,['arrowup','arrowdown','arrowleft','arrowright','o','l','enter','p','m']]].map(([color,x,k],i)=>{
+  const c=i?cam.clone():cam,m=new THREE.Group(),piel='#e0ac7e';
+  pieza(m,.46,.46,.46,piel,0,1.47,0);pieza(m,.48,.12,.48,'#3b2416',0,1.72,0);
+  [-.11,.11].forEach(a=>pieza(m,.07,.07,.02,'#111111',a,1.5,-.24));
+  pieza(m,.5,.6,.26,color,0,.94,0);
+  const miembros=[[-.13,.64,'#2b3550'],[.13,.64,'#2b3550'],[.34,1.2,piel],[-.34,1.2,piel]].map(([a,b,col])=>{
+    const g=new THREE.Group();g.position.set(a,b,0);pieza(g,.18,.62,.2,col,0,-.31,0);m.add(g);return g;
+  });
+  escena.add(m);
+  const j={miembros,x,y:8,z:160,vy:0,suelo:false,h:0,k,cam:c,m,color,caja:document.querySelectorAll('.v')[i]};
+  c.rotation.y=i?Math.PI/2:-Math.PI/2;
+  const f=j.caja.querySelector('.f');
+  [['◀',2],['▲',0],['▼',1],['▶',3],['Saltar',6]].forEach(([txt,n])=>{
+    const b=document.createElement('button');b.textContent=txt;f.append(b);
+    b.onpointerdown=()=>teclas[k[n]]=true;
+    b.onpointerup=b.onpointerleave=b.onpointercancel=()=>teclas[k[n]]=false;
+  });
+  j.boton=document.createElement('button');f.append(j.boton);j.boton.onclick=()=>cambiar(j);
+  return j;
+});
+function cambiar(j){j.h=(j.h+1)%6;pintar(j)}
+function pintar(j){j.boton.textContent=nombres[j.h];j.boton.style.borderColor=j.color}
+jug.forEach(pintar);
+const choca=(x,y,z)=>[-.3,.3].some(a=>[-.3,.3].some(c=>[0,.9,1.7].some(b=>mundo.has(key(Math.round(x+a),Math.round(y+b-.49),Math.round(z+c))))));
+const rayo=new THREE.Raycaster();rayo.far=6;
+function usar(j){
+  j.cam.updateMatrixWorld();rayo.setFromCamera({x:0,y:0},j.cam);
+  const h=rayo.intersectObjects(cercanos(j))[0];if(!h)return;
+  const [x,y,z]=h.object.celdas[h.instanceId];
+  if(!j.h){if(y>0)mundo.delete(key(x,y,z))}
+  else{
+    const n=h.face.normal,p=[x+n.x,y+n.y,z+n.z],k=key(...p);
+    if(mundo.has(k)||p[1]>=H)return;
+    mundo.set(k,j.h-1);if(jug.some(o=>choca(o.x,o.y,o.z))){mundo.delete(k);return}
+  }
+  }
+const c=ren.domElement,dedos={};
+let lado=true;
+const mirar=(j,d)=>j.cam.rotation.x=Math.max(-1.5,Math.min(1.5,j.cam.rotation.x+d));
+c.onpointerdown=e=>{dedos[e.pointerId]={x:e.clientX,y:e.clientY,m:0,j:jug[(lado?e.clientX>innerWidth/2:e.clientY>document.body.clientHeight/2)?1:0]};c.setPointerCapture(e.pointerId)};
+c.onpointermove=e=>{
+  const d=dedos[e.pointerId];if(!d)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.abs(dx)+Math.abs(dy);
+  d.j.cam.rotation.y-=dx*.006;mirar(d.j,-dy*.006);
+};
+c.onpointerup=e=>{const d=dedos[e.pointerId];if(d&&d.m<8)usar(d.j);delete dedos[e.pointerId]};
+c.onpointercancel=e=>delete dedos[e.pointerId];
+addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();if(k==' '||k=='enter'||k.startsWith('arrow'))e.preventDefault();
+  teclas[k]=true;if(e.repeat)return;
+  jug.forEach(j=>{if(k==j.k[7])usar(j);if(k==j.k[8])cambiar(j)});
+});
+addEventListener('keyup',e=>teclas[e.key.toLowerCase()]=false);
+function talla(){
+  const w=innerWidth,h=document.body.clientHeight;lado=w>h;ren.setSize(w,h);
+  jug.forEach((j,i)=>{
+    j.r=lado?[i*w/2,0,w/2,h]:[0,i*h/2,w,h/2];
+    const [x,y,a,b]=j.r;Object.assign(j.caja.style,{left:x+'px',top:y+'px',width:a+'px',height:b+'px'});
+    j.cam.aspect=a/b;j.cam.updateProjectionMatrix();
+  });
+}
+addEventListener('resize',talla);talla();ren.setScissorTest(true);
+let t0=performance.now();
+function paso(t){
+  const d=Math.min((t-t0)/1000,.05);t0=t;
+  jug.forEach(j=>{
+    const on=n=>teclas[j.k[n]]?1:0,f=on(0)-on(1),v=5*d*f;
+    j.cam.rotation.y+=(on(2)-on(3))*2.2*d;mirar(j,(on(4)-on(5))*1.6*d);
+    const r=j.cam.rotation.y,nx=j.x-Math.sin(r)*v,nz=j.z-Math.cos(r)*v;
+    if(!choca(nx,j.y,j.z))j.x=nx;
+    if(!choca(j.x,j.y,nz))j.z=nz;
+    if(on(6)&&j.suelo)j.vy=7;
+    j.vy-=20*d;const ny=j.y+j.vy*d;j.suelo=false;
+    if(!choca(j.x,ny,j.z))j.y=ny;else{j.suelo=j.vy<0;j.vy=0}
+    if(j.y<-8){j.x=j.z=160;j.y=16;j.vy=0}
+    j.cam.position.set(j.x,j.y+1.1,j.z);j.m.position.set(j.x,j.y-.5,j.z);j.m.rotation.y=r;
+    const paso2=f*Math.sin(t/110)*.7;j.miembros.forEach((g,n)=>g.rotation.x=n%2?-paso2:paso2);
+  });
+  const oscuro=Math.cos(t/19100)<0;
+  animales.forEach(g=>{
+    const p=g.position,cerca=jug.some(j=>Math.hypot(j.x-p.x,j.z-p.z)<55),zombi=g.tipo=='zombi';
+    g.visible=cerca&&(!zombi||oscuro);
+    if(!g.visible)return;
+    if(zombi){
+      const j=jug.reduce((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)<Math.hypot(b.x-p.x,b.z-p.z)?a:b),dist=Math.hypot(j.x-p.x,j.z-p.z);
+      if(dist<14){g.rotation.y=Math.atan2(p.x-j.x,p.z-j.z);if(dist<1.3)return}
+    }
+    if(Math.random()<d*.3)g.rotation.y+=Math.random()*3-1.5;
+    const x=p.x-Math.sin(g.rotation.y)*d,z=p.z-Math.cos(g.rotation.y)*d,y=altura(x,z)-.5;
+    if(x>1&&x<N-2&&z>1&&z<N-2&&Math.abs(y-p.y)<=1.1)p.set(x,y,z);else g.rotation.y+=2;
+  });
+  const luz=Math.max(0,Math.min(1,.5+Math.cos(t/19100)*1.2));
+  escena.background.copy(noche).lerp(dia,luz);escena.fog.color.copy(escena.background);
+  hemi.intensity=.3+.6*luz;sol.intensity=.4*luz;
+  jug.forEach(j=>{
+    const [x,y,a,b]=j.r,abajo=document.body.clientHeight-y-b;
+    ren.setViewport(x,abajo,a,b);ren.setScissor(x,abajo,a,b);
+    cercanos(j);const ids=new Set(cercanos(j));trozos.forEach(l=>l.forEach(m=>m.visible=ids.has(m)));
+    j.m.visible=false;ren.render(escena,j.cam);j.m.visible=true;trozos.forEach(l=>l.forEach(m=>m.visible=true));
+  });
+  requestAnimationFrame(paso);
+}
+requestAnimationFrame(paso);
+setTimeout(()=>document.getElementById('info').hidden=true,12000);
+</script></body></html>

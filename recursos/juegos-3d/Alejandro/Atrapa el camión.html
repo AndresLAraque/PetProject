@@ -1,0 +1,196 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Atrapa el camión</title>
+<meta name="claude:search" content="Juego de plataformas en español donde un joven hincha del Bucaramanga persigue camiones grandes (tractomulas) por la carretera y salta para subirse al techo antes de que se acabe el tiempo. Se juega con teclado o con botones táctiles.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Una sola escena de montaña: título y marcador arriba, juego al centro, controles abajo */
+:root{--bg:#173b35;--panel:#f6e7b8;--ink:#24170f;--accent:#e4572e;color-scheme:dark}
+body{background:var(--bg);color:var(--panel);font-family:system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding-block:14px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{margin:0 0 8px;font:900 clamp(26px,6vw,42px)/1 Georgia,serif}
+.hud{display:flex;flex-wrap:wrap;gap:6px 20px;margin-bottom:8px;font-size:16px;font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%;aspect-ratio:16/9;border:4px solid var(--panel);border-radius:8px;box-sizing:border-box;touch-action:none}
+.pad{display:flex;gap:10px;margin-top:12px}
+button{font:700 18px system-ui,sans-serif;color:var(--ink);background:var(--panel);border:0;border-radius:10px;padding:16px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.pad button{flex:1}
+.pad #jump{flex:2;background:var(--accent);color:#fff}
+#start{width:100%;margin-top:10px}
+p{line-height:1.5;margin:12px 0 0}
+</style>
+<main>
+  <h1>Atrapa el camión</h1>
+  <div class="hud"><span>Puntos: <b id="pts">0</b></span><span>Tiempo: <b id="time">60</b> s</span><span>Camiones: <b id="count">0</b></span><span>Récord: <b id="best">0</b></span></div>
+  <canvas id="c" width="960" height="540" aria-label="Escenario del juego"></canvas>
+  <div class="pad"><button id="left" aria-label="Izquierda">◀</button><button id="right" aria-label="Derecha">▶</button><button id="jump">Saltar</button></div>
+  <button id="start">Empezar a jugar</button>
+  <p>Persigue los camiones y <b>salta al techo</b> para subirte. Muévete con las flechas o A y D, y salta con espacio o la flecha arriba. Arriba puedes caminar y saltar de un camión a otro. Bájate antes de que se salga de la pantalla y no dejes que un camión te atropelle. El camión dorado vale triple.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const W=960,H=540,GROUND=455;
+let best=0;try{best=+localStorage.getItem('camion-best')||0}catch(e){}
+$('best').textContent=best;
+let state='menu',p,trucks,gold,pts,count,time,msgs,t=0;
+const keys={left:false,right:false};let jumpQueued=false;
+const rnd=(a,b)=>a+Math.random()*(b-a);
+
+const HALF=125,ROOF=GROUND-128;
+const PLACES=['BOGOTÁ','MEDELLÍN','CÚCUTA','B/QUILLA','CALI','SAN GIL','CARTAGENA'],GAP=360;
+function newTruck(x,gold){return{x,dir:1,gold,speed:gold?230:rnd(120,180),vx:0,used:false,rel:0,to:PLACES[Math.random()*PLACES.length|0],color:gold?'#e3a82b':['#c0392b','#2f6db0','#5d6470','#7b4fa3'][Math.random()*4|0]}}
+// los camiones nuevos entran por la izquierda, detrás del último de la fila
+function entry(skip){return Math.min(-HALF-20,...trucks.filter(x=>x!==skip).map(x=>x.x-GAP))-rnd(0,120)}
+function reset(){
+  p={x:W/2,y:GROUND,vx:0,vy:0,dir:1,on:null,stun:0};
+  trucks=[newTruck(560,false),newTruck(150,false),newTruck(-330,false)];
+  pts=0;count=0;time=60;msgs=[];gold=false;
+}
+function say(text,x,y){msgs.push({text,x:Math.max(130,Math.min(W-130,x)),y,life:1.2})}
+function start(){reset();state='play';$('start').textContent='Reiniciar';jumpQueued=false;$('start').blur()}
+function recycle(m){Object.assign(m,newTruck(entry(m),m.gold))}
+
+function update(dt){
+  t+=dt;
+  msgs.forEach(m=>{m.life-=dt;m.y-=30*dt});msgs=msgs.filter(m=>m.life>0);
+  if(state!=='play')return;
+  time-=dt;
+  if(time<=0){time=0;state='over';$('time').textContent=0;$('start').textContent='Jugar otra vez';
+    if(pts>best){best=Math.floor(pts);$('best').textContent=best;try{localStorage.setItem('camion-best',best)}catch(e){}}
+    return}
+  const hurry=1+(60-time)/120,dir=(keys.right?1:0)-(keys.left?1:0);
+  p.stun=Math.max(0,p.stun-dt);
+  // en fila: ninguno atraviesa al que va adelante
+  let ahead=null;
+  for(const m of [...trucks].sort((a,b)=>b.x-a.x)){
+    m.vx=m.speed*hurry;
+    if(ahead&&ahead.x-m.x<=GAP)m.vx=Math.min(m.vx,ahead.vx);
+    m.x+=m.vx*dt;ahead=m;
+  }
+  for(const m of trucks)if(m.x>W+HALF){if(p.on===m)p.on=null;recycle(m)}
+  if(!p.stun){p.vx=dir*300;if(dir)p.dir=dir}else p.vx*=Math.pow(.2,dt);
+  const m=p.on;
+  if(m){
+    p.x+=(m.vx+p.vx)*dt;p.y=ROOF;p.vy=0;
+    pts+=(m.gold?30:10)*dt;
+    if(jumpQueued){p.on=null;p.vy=-640}
+    else if(Math.abs(p.x-m.x)>HALF)p.on=null;
+    else if(p.x<20||p.x>W-20){p.on=null;p.stun=.5;p.vx=0;say('¡Se fue el camión!',p.x,ROOF-90)}
+  }else{
+    if(jumpQueued&&p.y>=GROUND&&!p.stun)p.vy=-750;
+    const prevY=p.y;
+    p.vy+=1600*dt;p.y+=p.vy*dt;p.x+=p.vx*dt;
+    if(p.y>=GROUND){p.y=GROUND;p.vy=0}
+    for(const tr of trucks){
+      if(p.vy>0&&!p.stun&&Math.abs(p.x-tr.x)<HALF&&prevY<=ROOF+2&&p.y>=ROOF){
+        p.on=tr;p.y=ROOF;p.vy=0;
+        if(!tr.used){tr.used=true;count++;const bonus=tr.gold?150:50;pts+=bonus;say('¡Arriba! +'+bonus,p.x,ROOF-90)}
+        break;
+      }
+    }
+  }
+  p.x=Math.max(20,Math.min(W-20,p.x));
+  // golpe de frente: la trompa alcanza al personaje en el suelo
+  for(const tr of trucks){
+    const rel=(p.x-(tr.x+tr.dir*HALF))*tr.dir;
+    if(tr.rel>0&&rel<=0&&rel>-40&&p.y>ROOF+40&&!p.stun){p.stun=.8;p.vx=tr.dir*380;p.vy=-420;pts=Math.max(0,pts-20);say('¡Pum! -20',p.x,p.y-110)}
+    tr.rel=rel;
+  }
+  if(time<40&&!gold){gold=true;trucks.push(newTruck(entry(),true));say('¡Viene el camión dorado!',W/2,160)}
+  jumpQueued=false;
+  $('pts').textContent=Math.floor(pts);$('time').textContent=Math.ceil(time);$('count').textContent=count;
+}
+
+function rect(x,y,w,h,c,r=4){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function oval(x,y,rx,ry,c,a=0){g.fillStyle=c;g.beginPath();g.ellipse(x,y,rx,ry,a,0,7);g.fill()}
+function line(pts_,w,c){g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();pts_.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.stroke()}
+function hill(base,amp,f,off,c){g.fillStyle=c;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=20)g.lineTo(x,base+Math.sin(x*f+off)*amp+Math.sin(x*f*2.3+off)*amp*.3);g.lineTo(W,H);g.fill()}
+
+function drawTruck(m){
+  g.save();g.translate(m.x,GROUND);g.scale(m.dir,1);
+  const dark='#22242a';
+  rect(-118,-38,236,12,dark);
+  rect(-125,-128,180,92,m.color,6);
+  for(let x=-105;x<50;x+=28)rect(x,-118,4,72,'#00000026',2);
+  rect(-125,-76,180,12,'#f6e7b8',0);
+  rect(62,-128,48,16,m.color,6);
+  rect(60,-114,56,82,m.color,10);
+  rect(104,-58,21,28,m.color,6);
+  rect(84,-104,28,32,'#bfe6f2',5);
+  rect(116,-36,11,10,'#c9ced6',3);
+  oval(121,-48,4,5,'#fff6c9');
+  for(const x of [-96,-62,30,96]){
+    oval(x,-20,20,20,dark);oval(x,-20,9,9,'#c9ced6');
+    line([[x,-20],[x+Math.cos(t*12)*8,-20+Math.sin(t*12)*8]],3,dark)}
+  g.fillStyle='#1f6b3a';g.fillRect(-112,-112,154,28);
+  g.fillStyle='#fff';g.font='800 19px system-ui,sans-serif';g.textAlign='center';g.fillText(m.to+' →',-35,-91);
+  g.restore();
+  if(m.gold)for(let i=0;i<4;i++)oval(m.x-90+i*60,GROUND-145+Math.sin(t*5+i*2)*7,4,4,'#fff6c9')
+}
+function shape(c,q){g.fillStyle=c;g.beginPath();q.forEach((a,i)=>i?g.lineTo(...a):g.moveTo(...a));g.fill()}
+function drawPlayer(){
+  g.save();g.translate(p.x,p.y);g.scale(p.dir,1);
+  const air=!p.on&&p.y<GROUND,run=air?9:!p.stun&&Math.abs(p.vx)>20?Math.sin(t*16)*13:0,skin='#c98d62';
+  // pantalón ancho y tenis
+  for(const [o,c] of [[-run,'#3a4a63'],[run,'#4d6185']]){
+    shape(c,[[-11,-36],[11,-36],[o+15,-6],[o-13,-6]]);
+    rect(o-12,-9,29,9,'#f4f4f0',4)}
+  rect(-12,-40,24,9,'#3a4a63',2);
+  // camisa amarilla y verde
+  rect(-15,-68,30,32,'#f7d117',7);
+  rect(-7,-68,5,32,'#12803f',0);rect(5,-68,5,32,'#12803f',0);
+  const hx=23,hy=air?-76:-44+run*.5;
+  line([[2,-61],[hx,hy]],7,skin);line([[2,-61],[11,(-61+hy)/2+3]],11,'#f7d117');
+  oval(0,-80,13,14,skin);oval(7,-82,2,2,'#24170f');line([[4,-73],[11,-74]],2,'#24170f');
+  oval(-8,-80,4,7,'#24170f');
+  // gorra vieja, desteñida y remendada
+  g.fillStyle='#6b7257';g.beginPath();g.arc(0,-87,14,Math.PI,0);g.fill();
+  rect(6,-90,22,6,'#555b45',3);rect(-8,-97,8,7,'#8d8a6d',1);
+  g.restore();
+  if(p.stun)for(let i=0;i<3;i++)oval(p.x+Math.cos(t*8+i*2.1)*24,p.y-112+Math.sin(t*8+i*2.1)*7,4,4,'#ffd84d')
+}
+function draw(){
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,'#69b7cf');sky.addColorStop(1,'#f8dfa0');
+  g.fillStyle=sky;g.fillRect(0,0,W,H);
+  oval(790,90,42,42,'#fff1b0');
+  hill(270,55,.008,1,'#6f9c8b');hill(330,40,.011,3,'#4c8462');hill(390,25,.009,5,'#35704a');
+  g.fillStyle='#4a4d55';g.fillRect(0,GROUND-4,W,H);
+  g.fillStyle='#5c9440';g.fillRect(0,GROUND-8,W,12);
+  for(let x=20;x<W;x+=110)rect(x,GROUND+38,60,8,'#f2c94c');
+  trucks.forEach(drawTruck);drawPlayer();
+  g.textAlign='center';g.font='900 28px Georgia';g.lineWidth=5;g.strokeStyle='#24170f';
+  for(const m of msgs){g.strokeText(m.text,m.x,m.y);g.fillStyle='#fff';g.fillText(m.text,m.x,m.y)}
+  if(state!=='play'){
+    rect(180,110,600,190,'#24170fe6',16);
+    g.fillStyle='#f6e7b8';g.font='900 46px Georgia';
+    g.fillText(state==='menu'?'¡Súbete a la mula!':'¡Se acabó el tiempo!',W/2,180);
+    g.font='26px system-ui';
+    g.fillText(state==='menu'?'Toca aquí o pulsa Enter':Math.floor(pts)+' puntos · '+count+' camiones',W/2,232);
+    if(state==='over')g.fillText('Pulsa Enter para volver a jugar',W/2,270);
+    else g.fillText('← → moverte · ↑ o espacio saltar',W/2,270);
+  }
+}
+
+const KEY={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right'};
+addEventListener('keydown',e=>{
+  if(KEY[e.code]){keys[KEY[e.code]]=true;e.preventDefault()}
+  if(['Space','ArrowUp','KeyW'].includes(e.code)){e.preventDefault();if(!e.repeat)jumpQueued=true}
+  if(e.code==='Enter'&&state!=='play'){e.preventDefault();start()}
+});
+addEventListener('keyup',e=>{if(KEY[e.code])keys[KEY[e.code]]=false});
+addEventListener('blur',()=>keys.left=keys.right=false);
+for(const id of ['left','right']){
+  const b=$(id);
+  b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys[id]=true});
+  for(const ev of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>keys[id]=false);
+}
+$('jump').addEventListener('pointerdown',e=>{e.preventDefault();jumpQueued=true});
+$('start').addEventListener('click',start);
+addEventListener('pointerdown',()=>window.focus());
+cv.addEventListener('pointerdown',()=>{if(state!=='play')start()});
+
+reset();
+let last=performance.now();
+requestAnimationFrame(function loop(now){update(Math.min(.033,(now-last)/1000));last=now;draw();requestAnimationFrame(loop)});
+</script>
+
+</body></html>

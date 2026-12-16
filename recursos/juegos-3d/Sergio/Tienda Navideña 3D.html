@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tienda Navideña 3D</title>
+<meta name="claude:search" content="Juego 3D de tienda navideña en español. Escaneas productos, cobras en pesos, das cambio, hablas con clientes, mejoras el local y exploras una ciudad nevada sin fin.">
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#f4f8fb;--tx:#14213d;--berry:#c1272d;--pine:#1f6f4a;--gold:#f2b134}
+@media(prefers-color-scheme:dark){:root{--bg:#14213d;--tx:#f4f8fb}}
+html,body{margin:0;height:100%;overflow:hidden;font:600 15px Nunito,sans-serif;background:var(--bg);color:var(--tx)}
+canvas{display:block}
+.c{position:fixed;background:var(--bg);border:3px solid var(--berry);border-radius:12px;padding:8px 12px}
+#hud{top:10px;left:10px}#help{top:10px;right:10px;font-size:12px;max-width:210px}
+#say{bottom:70px;left:50%;transform:translateX(-50%);width:min(420px,85vw);text-align:center}
+#tip{bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap}
+#panel,#start{top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,90vw);max-height:85vh;overflow:auto;text-align:center}
+h1,h2{font-family:'Mountains of Christmas',serif;color:var(--berry);margin:4px}
+button{font:800 14px Nunito,sans-serif;background:var(--pine);color:#fff;border:0;border-radius:8px;padding:9px 12px;margin:3px;cursor:pointer}
+button.r{background:var(--berry)}button:disabled{opacity:.4}
+#x{position:fixed;top:50%;left:50%;width:6px;height:6px;margin:-3px;border-radius:9px;background:var(--gold);pointer-events:none}
+[hidden]{display:none!important}
+</style></head><body>
+<div id="x"></div><div class="c" id="hud"></div>
+<div class="c" id="help">W A S D: moverte<br>Mouse: girar la cámara<br>E: interactuar (computador, caja, cliente, cartel)<br>Clic derecho: agarrar o soltar objetos<br>Esc: liberar el mouse</div>
+<div class="c" id="say" hidden></div><div class="c" id="tip" hidden></div><div class="c" id="panel" hidden></div>
+<div class="c" id="start"><h1>Tienda Navideña</h1><p>Escanea en el computador, da el cambio en la caja y mejora tu base. Sal por la puerta para explorar la ciudad.</p><button id="go">Abrir la tienda</button></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),V=THREE.Vector3;
+const R=new THREE.WebGLRenderer({antialias:true});R.setSize(innerWidth,innerHeight);document.body.prepend(R.domElement);
+const S=new THREE.Scene();S.background=new THREE.Color(0x0e1a38);S.fog=new THREE.Fog(0x0e1a38,22,52);
+const cam=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,200);cam.rotation.order='YXZ';
+onresize=()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()};
+S.add(new THREE.HemisphereLight(0xcfe0ff,0x554433,.85));const sun=new THREE.DirectionalLight(0xfff1d6,.45);sun.position.set(5,12,4);S.add(sun);
+const G={b:new THREE.BoxGeometry(1,1,1),s:new THREE.SphereGeometry(.5,10,8),c:new THREE.ConeGeometry(.5,1,10),y:new THREE.CylinderGeometry(.5,.5,1,12)},M={};
+const mat=c=>M[c]||(M[c]=new THREE.MeshLambertMaterial({color:c}));
+function mk(p,g,c,x,y,z,w,h,d){const m=new THREE.Mesh(G[g],typeof c=='number'?mat(c):c);m.position.set(x,y,z);m.scale.set(w,h,d);p.add(m);return m}
+const group=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g};
+const bulbs=[0xff4040,0x40ff70,0xffd040,0x50a0ff].map(c=>new THREE.MeshBasicMaterial({color:c}));
+function lights(p,x1,x2,y,z){for(let x=x1,i=0;x<=x2;x+=.5,i++)mk(p,'s',bulbs[i%4],x,y-(i%2)*.12,z,.17,.17,.17)}
+function tree(p,x,z,s){const g=group(p,x,0,z);g.scale.setScalar(s);mk(g,'y',0x6b4226,0,.3,0,.3,.6,.3);
+for(let i=0;i<3;i++){mk(g,'c',0x1f6f4a,0,1+i*.6,0,1.8-i*.45,1.1,1.8-i*.45);for(let k=0;k<5;k++){const a=k*1.26+i,r=.68-i*.17;mk(g,'s',bulbs[(i+k)%4],Math.cos(a)*r,.72+i*.6,Math.sin(a)*r,.14,.14,.14)}}
+mk(g,'s',bulbs[2],0,2.85,0,.3,.3,.3);return g}
+function gift(p,x,z,s,c){const g=group(p,x,0,z);mk(g,'b',c,0,s/2,0,s,s,s);mk(g,'b',0xf2b134,0,s/2,0,s*1.04,s*1.04,s*.18);mk(g,'b',0xf2b134,0,s/2,0,s*.18,s*1.05,s*1.04);return g}
+function snowman(p,x,z){const g=group(p,x,0,z);[[.45,.9],[1.05,.65],[1.5,.45]].forEach(a=>mk(g,'s',0xf4f8fb,0,a[0],0,a[1],a[1],a[1]));mk(g,'c',0xe8751a,0,1.5,-.3,.1,.3,.1).rotation.x=-1.57;mk(g,'c',0xc1272d,0,1.85,0,.45,.4,.45);return g}
+function txt(c,lines,bg,fg){const x=c.getContext('2d');x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.fillStyle=fg;x.textAlign='center';x.font='bold 30px Nunito,sans-serif';lines.forEach((l,i)=>x.fillText(l,c.width/2,42+i*38,c.width-20))}
+function screen(p,lines,w,h,x,y,z,bg){const c=document.createElement('canvas');c.width=512;c.height=Math.round(512*h/w);txt(c,lines,bg,'#fff');const t=new THREE.CanvasTexture(c);const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));m.position.set(x,y,z);m.rotation.y=Math.PI;p.add(m);return{m,c,t}}
+
+const PRODS=[['Galletas',8,0xc98a4b],['Chocolate',15,0x5b3a29],['Bastón dulce',3,0xe5383b],['Leche',27,0xffffff],['Juguete',120,0x3a86ff],['Luces',85,0xffd040],['Panetón',240,0xd9a441],['Consola',690,0x333344]];
+const BASES=[['Puestico',0,4],['Tienda de barrio',500,5],['Supermercado',2000,7],['Gran almacén navideño',6000,8]];
+let level=0,money=0,shop,walls=[],movable=[],inter=[],monitor,drawer,W,D;
+function build(){
+ if(shop)S.remove(shop);shop=group(S,0,0,0);walls=[];movable=[];inter=[];
+ W=12+level*3;D=12+level*2;const h=3.6,wc=[0xd9b99b,0xb5404a,0x2f7d68,0x7a3b8f][level];
+ mk(shop,'b',[0x8a6242,0xb08a62,0xd8d8d8,0x8c1c2c][level],0,0,0,W,.04,D);
+ const wall=(x,z,w,d)=>{mk(shop,'b',wc,x,h/2,z,w,h,d);walls.push([x-w/2,x+w/2,z-d/2,z+d/2])};
+ wall(0,-D/2,W,.3);wall(-W/2,0,.3,D);wall(W/2,0,.3,D);
+ const s=(W-4)/2;wall(-2-s/2,D/2,s,.3);wall(2+s/2,D/2,s,.3);
+ mk(shop,'b',0xc1272d,0,h+.15,D/2,W+.4,.5,.5);screen(shop,['🎄 '+BASES[level][0]+' 🎄'],4,.7,0,h+.8,D/2+.3,'#1f6f4a').m.rotation.y=0;
+ [D/2+.3,D/2-.3,-D/2+.3].forEach(z=>lights(shop,-W/2+.3,W/2-.3,h-.2,z));
+ mk(shop,'b',0x7a4a2a,0,.5,-1,5,1,1);mk(shop,'b',0xc1272d,0,1.02,-1,5.2,.08,1.15);walls.push([-2.6,2.6,-1.6,-.4]);lights(shop,-2.4,2.4,.85,-.42);
+ mk(shop,'b',0x222222,-1.5,1.2,-1,.2,.3,.2);mk(shop,'b',0x222222,-1.5,1.7,-.95,1.3,.85,.08);
+ monitor=screen(shop,['Caja registradora','Esperando cliente'],1.2,.76,-1.5,1.7,-1,'#0b3d5c');monitor.m.userData={tip:'Usar el computador',act:register};
+ drawer=mk(shop,'b',0x9aa0a6,.2,.82,-1.6,.9,.25,.35);drawer.userData={tip:'Abrir la caja del cambio',act:cashbox};
+ const board=screen(shop,level<3?['Mejorar base','$'+BASES[level+1][1]]:['¡Base al máximo!'],1.8,1,-W/2+2,2,-D/2+.2,'#c1272d');board.m.rotation.y=0;board.m.userData={tip:'Ver mejoras',act:upgrade};
+ inter.push(monitor.m,drawer,board.m);
+ for(let i=0;i<level+1;i++){const x=W/2-.8,z=-D/2+1.5+i*2.4;mk(shop,'b',0x6b4226,x,1,z,.8,2,1.8);walls.push([x-.4,x+.4,z-.9,z+.9]);
+  for(let k=0;k<8;k++)mk(shop,'b',PRODS[(k+i)%8][2],x-.45,.5+(k%3)*.6,z-.7+k*.2,.2,.3,.18)}
+ movable.push(tree(shop,-W/2+1.3,D/2-1.5,1),snowman(shop,3.5,D/2+1.2));
+ for(let i=0;i<3+level*2;i++)movable.push(gift(shop,-W/2+1+(i%4)*.8,-1+Math.floor(i/4)*.9,.5,[0xc1272d,0x3a86ff,0x1f6f4a][i%3]));
+ for(let i=0;i<level;i++)movable.push(tree(shop,i%2?W/2-1.5:-W/2+1.3,D/2-3.5-i,.8));
+}
+
+let cust=null,wait=3,msgT=0;
+function say(t,s=5){$('say').textContent=t;$('say').hidden=false;msgT=s}
+const pick=a=>a[Math.random()*a.length|0];
+function spawn(){
+ const g=group(S,0,0,D/2+9),col=pick([0xc1272d,0x3a86ff,0x1f6f4a,0x7a3b8f]);
+ mk(g,'y',col,0,.95,0,.7,1,.45);[-.17,.17].forEach(x=>mk(g,'b',0x222244,x,.25,0,.22,.5,.25));
+ mk(g,'s',pick([0xf1c7a3,0xc68a62,0x8d5a3b]),0,1.75,0,.55,.55,.55);mk(g,'c',0xc1272d,0,2.15,0,.5,.45,.5);mk(g,'s',0xffffff,0,2.4,0,.15,.15,.15);
+ [-.1,.1].forEach(x=>mk(g,'s',0x111111,x,1.8,-.26,.07,.07,.07));
+ g.userData={tip:'Hablar con el cliente',act:talk};
+ const items=Array.from({length:1+(Math.random()*3|0)},()=>({p:pick(PRODS.slice(0,BASES[level][2])),done:false}));
+ cust={g,items,state:'in',name:pick(['Sofía','Mateo','Valentina','Santiago','Doña Rosa','Don Pedro'])};
+}
+const total=()=>cust.items.reduce((a,i)=>a+(i.done?i.p[1]:0),0);
+const scanned=()=>cust.items.every(i=>i.done);
+function showScreen(){
+ const l=cust&&cust.state=='buy'?cust.items.filter(i=>i.done).map(i=>i.p[0]+'  $'+i.p[1]).concat('TOTAL: $'+total(),cust.pay?'Paga con: $'+cust.pay:[]):['Esperando cliente'];
+ txt(monitor.c,['Caja registradora',...l],'#0b3d5c','#fff');monitor.t.needsUpdate=true}
+let open=null;
+function panel(html){open=true;document.exitPointerLock&&document.exitPointerLock();$('panel').innerHTML=html+'<br><button class="r" data-a="close">Cerrar</button>';$('panel').hidden=false;keys={}}
+function close(){open=null;$('panel').hidden=true;drawer.position.z=-1.6}
+const btn=(a,t,dis)=>`<button data-a="${a}" ${dis?'disabled':''}>${t}</button>`;
+function register(){
+ if(!cust||cust.state!='buy')return panel('<h2>Computador</h2>Aún no hay cliente en el mostrador.');
+ panel('<h2>Caja registradora</h2>'+cust.items.map((i,n)=>`<div>${i.p[0]} $${i.p[1]} ${btn('scan'+n,i.done?'Escaneado':'Escanear',i.done)}</div>`).join('')+`<h2>Total: $${total()}</h2>`+(cust.pay?`${cust.name} paga con $${cust.pay}. Abre la caja del cambio.`:''))}
+let change=[];
+function cashbox(){
+ drawer.position.z=-1.9;
+ const ready=cust&&cust.state=='buy'&&cust.pay,sum=change.reduce((a,b)=>a+b,0);
+ panel('<h2>Caja del cambio</h2>'+(ready?`Total $${total()}. Paga $${cust.pay}.<br><b>Cambio a dar: $${cust.pay-total()}</b><br>Has puesto: $${sum}<br>`:'Primero escanea los productos en el computador.<br>')+[1,5,10,30,50,100,200,300,400,500,1000].map(v=>btn('d'+v,'$'+v,!ready)).join('')+(ready?'<br>'+btn('undo','Quitar último')+btn('give','Entregar cambio'):''));
+ drawer.position.z=-1.9}
+function talk(){
+ if(!cust)return;panel(`<h2>${cust.name}</h2>${btn('t0','¡Feliz Navidad!')}${btn('t1','¿Qué vas a llevar?')}${btn('t2','¿Cómo va tu día?')}`)}
+function upgrade(){
+ const n=BASES[level+1];panel('<h2>Tu base: '+BASES[level][0]+'</h2>'+(n?`Siguiente: ${n[0]}. Más espacio, productos y adornos.<br>${btn('up','Comprar por $'+n[1],money<n[1])}`:'Ya tienes la base más grande.'))}
+$('panel').onclick=e=>{const a=e.target.dataset.a;if(!a)return;
+ if(a=='close')return close();
+ if(a.startsWith('scan')){cust.items[+a.slice(4)].done=true;if(scanned()){const t=total();cust.pay=[1,5,10,30,50,100,200,300,400,500,1000].find(v=>v>=t)||Math.ceil(t/500)*500;say(`${cust.name}: Aquí tienes $${cust.pay}.`)}showScreen();return register()}
+ if(a[0]=='d'){change.push(+a.slice(1));return cashbox()}
+ if(a=='undo'){change.pop();return cashbox()}
+ if(a=='give'){const need=cust.pay-total(),sum=change.reduce((a,b)=>a+b,0);
+  if(sum!=need){say(sum<need?`${cust.name}: Me falta cambio.`:`${cust.name}: Me estás dando de más.`);return}
+  money+=total();say(`${cust.name}: ¡Gracias y feliz Navidad! Venta: $${total()}`);cust.state='out';cust.items.forEach(i=>i.m&&S.remove(i.m));change=[];close();showScreen();return}
+ if(a[0]=='t'){say(cust.name+': '+['¡Feliz Navidad para ti también! La tienda quedó hermosa.','Llevo '+cust.items.map(i=>i.p[0].toLowerCase()).join(', ')+'.','¡Muy bien! Estoy comprando los regalos de la familia.'][+a[1]]);return close()}
+ if(a=='up'){money-=BASES[level+1][1];level++;build();showScreen();say('¡Base mejorada: '+BASES[level][0]+'!');close()}
+};
+
+const chunks={},CS=36;
+function rnd(x,z,i){const n=Math.sin(x*127.1+z*311.7+i*74.7)*43758.5;return n-Math.floor(n)}
+function chunk(i,j){const g=group(S,i*CS,0,j*CS),b=[];
+ mk(g,'b',0xdfe8f2,0,-.1,0,CS,.1,CS);mk(g,'b',0x39404f,CS/2-3,-.04,0,6,.04,CS);mk(g,'b',0x39404f,0,-.04,CS/2-3,CS,.04,6);
+ if(i||j)[[-11,-11],[5,-11],[-11,5],[5,5]].forEach((p,k)=>{const r=rnd(i,j,k);if(r<.18){tree(g,p[0],p[1],2);return}
+  const w=8+r*3,h=4+rnd(i,j,k+9)*14,x=p[0],z=p[1];mk(g,'b',[0x8d4f4f,0x4f6d8d,0x6d8d5a,0x8d7a4f,0x66558d][(r*50|0)%5],x,h/2,z,w,h,w);mk(g,'b',0xffffff,x,h+.15,z,w+.3,.3,w+.3);
+  for(let y=2;y<h-1;y+=2.5)for(let o=-w/3;o<=w/3+.1;o+=w/3)[-1,1].forEach(f=>mk(g,'b',bulbs[2],x+o,y,z+f*w/2,1,1.2,.05));
+  lights(g,x-w/2,x+w/2,3.4,z+w/2+.1);b.push([i*CS+x-w/2,i*CS+x+w/2,j*CS+z-w/2,j*CS+z+w/2])});
+ if(i||j)snowman(g,12,12);return{g,b}}
+function city(){const ci=Math.round(cam.position.x/CS),cj=Math.round(cam.position.z/CS),need={};
+ for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(ci+a)+','+(cj+b);need[k]=1;if(!chunks[k])chunks[k]=chunk(ci+a,cj+b)}
+ for(const k in chunks)if(!need[k]){S.remove(chunks[k].g);delete chunks[k]}}
+const sp=new Float32Array(1800);for(let i=0;i<1800;i++)sp[i]=Math.random()*40-20;
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+const snow=new THREE.Points(sg,new THREE.PointsMaterial({color:0xffffff,size:.08}));S.add(snow);
+
+let keys={},yaw=Math.PI,pitch=-.3,held=null,drag=false,started=false;const mouse=new THREE.Vector2(),ray=new THREE.Raycaster();
+cam.position.set(0,1.85,-3.4);
+const lock=()=>{try{const p=R.domElement.requestPointerLock();p&&p.catch(()=>{})}catch(e){}};
+$('go').onclick=()=>{$('start').hidden=true;started=true;lock()};
+onkeydown=e=>{const k=e.code;if(open){if(k=='KeyE'||k=='Escape')close();return}keys[k]=1;if(k=='KeyE'&&started){const o=target();o&&o.userData.act&&o.userData.act()}};
+onkeyup=e=>delete keys[e.code];onblur=()=>keys={};
+R.domElement.onmousedown=e=>{if(!started||open)return;
+ if(e.button==2){if(held){held=null}else{let o=target(movable);held=o}}else{drag=true;lock()}};
+onmouseup=()=>drag=false;oncontextmenu=e=>e.preventDefault();
+onmousemove=e=>{const L=document.pointerLockElement;mouse.set(L?0:e.clientX/innerWidth*2-1,L?0:1-e.clientY/innerHeight*2);
+ if(!open&&(L||drag)){yaw-=e.movementX*.0025;pitch=Math.max(-1.3,Math.min(1.3,pitch-e.movementY*.0025))}};
+function target(list){
+ ray.setFromCamera(document.pointerLockElement?new THREE.Vector2():mouse,cam);ray.far=6;
+ const all=list||inter.concat(movable,cust?[cust.g]:[]);
+ const hit=ray.intersectObjects(all,true)[0];if(!hit)return null;let o=hit.object;while(o&&!all.includes(o))o=o.parent;return o}
+function free(x,z){const hit=b=>x>b[0]-.3&&x<b[1]+.3&&z>b[2]-.3&&z<b[3]+.3;return !walls.some(hit)&&!Object.values(chunks).some(c=>c.b.some(hit))}
+
+build();city();
+const clock=new THREE.Clock();let t=0;
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05);t+=dt;
+ if(started&&!open){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0),r=(keys.KeyD?1:0)-(keys.KeyA?1:0),v=5*dt/(Math.hypot(f,r)||1),p=cam.position;
+  const dx=(-Math.sin(yaw)*f+Math.cos(yaw)*r)*v,dz=(-Math.cos(yaw)*f-Math.sin(yaw)*r)*v;
+  if(free(p.x+dx,p.z))p.x+=dx;if(free(p.x,p.z+dz))p.z+=dz;city()}
+ cam.rotation.set(pitch,yaw,0);
+ if(held){held.position.x=cam.position.x-Math.sin(yaw)*2.2;held.position.z=cam.position.z-Math.cos(yaw)*2.2}
+ if(started){
+  if(!cust){wait-=dt;if(wait<=0){spawn();say('🔔 Llega un cliente.',3)}}
+  else{const g=cust.g,p=g.position;
+   if(cust.state=='in'){p.z-=2.5*dt;if(p.z<=.3){p.z=.3;cust.state='buy';
+     cust.items.forEach((i,n)=>i.m=mk(S,'b',i.p[2],.7+n*.55,1.25,-.9,.4,.4,.4));say(`${cust.name}: ¡Hola! Quiero llevar esto, por favor.`);showScreen()}}
+   if(cust.state=='out'){p.z+=2.5*dt;g.rotation.y=Math.PI;if(p.z>D/2+9){S.remove(g);cust=null;wait=20}}}
+ }
+ bulbs.forEach((m,i)=>m.color.setHSL([0,.36,.12,.59][i],1,(t*2+i|0)%2?.62:.4));
+ for(let i=1;i<1800;i+=3){sp[i]-=dt*1.5;if(sp[i]<-2)sp[i]=18}sg.attributes.position.needsUpdate=true;snow.position.set(cam.position.x,0,cam.position.z);
+ // sin nieve dentro de la tienda
+ snow.visible=Math.abs(cam.position.x)>W/2||Math.abs(cam.position.z)>D/2;
+ if(msgT>0&&(msgT-=dt)<=0)$('say').hidden=true;
+ $('hud').innerHTML=`Dinero: <b>$${money}</b><br>Base: ${BASES[level][0]}<br>${cust?'Cliente en la tienda':'Próximo cliente: '+Math.ceil(wait)+' s'}`;
+ const o=started&&!open&&!held&&target();$('tip').hidden=!(o||held);
+ $('tip').textContent=held?'Clic derecho para soltar':o?(o.userData.act?'E: '+o.userData.tip:'Clic derecho: mover'):'';
+ R.render(S,cam)})();
+</script></body></html>

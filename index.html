@@ -509,6 +509,7 @@
         <li><a href="#petworld">PetWorld</a></li>
         <li><a href="#experiencia-3d">Experiencia 3D</a></li>
         <li><a href="#museo-3d">Museo 3D</a></li>
+        <li><a href="#juegos-3d">Juegos 3D</a></li>
         <li><a href="#comedero">Comedero</a></li>
 <li><a href="#vlog">Vlog</a></li>
 <li><a href="#creditos">Créditos</a></li>
@@ -912,7 +913,7 @@
         <button class="btn btn-primary" id="showModelsBtn" aria-expanded="false" aria-controls="viewerStage">
           <span aria-hidden="true">🧊</span> Ver modelos 3D
         </button>
-        <span style="color:var(--muted); font-size:.95rem;">Se mostrarán los 4 modelos interactivos al mismo tiempo.</span>
+        <span style="color:var(--muted); font-size:.95rem;">Se mostrarán los 5 modelos interactivos al mismo tiempo.</span>
       </div>
 
       <div class="viewer-stage" id="viewerStage">
@@ -970,6 +971,20 @@
             <iframe id="frameHamster" class="model-frame" title="Modelo 3D de hámster" loading="lazy" data-src="recursos/modelos3d/hamster-3d.html"></iframe>
             <div class="viewer-fallback">
               Arrastra para girar, usa la rueda para acercar y prueba los botones dentro del modelo.
+            </div>
+          </article>
+
+          <article class="viewer-card">
+            <div class="viewer-card-header">
+              <div>
+                <h3>🦊 Modelo 3D: Zorro rojo en el bosque</h3>
+                <p>Escena interactiva en Three.js (por Joseph).</p>
+              </div>
+              <span class="chip">Interactivo</span>
+            </div>
+            <iframe id="frameZorro" class="model-frame" title="Modelo 3D de zorro rojo en el bosque" loading="lazy" data-src="recursos/modelos3d/zorro-rojo-bosque.html"></iframe>
+            <div class="viewer-fallback">
+              Arrastra para girar la cámara y usa los botones de la escena para ver al zorro descansar, caminar u olfatear.
             </div>
           </article>
         </div>
@@ -1031,14 +1046,56 @@
     </div>
   </section>
 
-  <!-- ==================== COMEDERO ==================== -->
-  <section class="section" id="comedero">
+  <!-- ==================== JUEGOS 3D ==================== -->
+  <section class="section" id="juegos-3d">
     <div class="container">
       <div class="section-head">
-        <h2>Comedero inteligente</h2>
-        <p>Controla el comedero real desde aquí: mira la distancia del sensor, sirve croquetas o agua y activa el modo automático. Entra con el usuario del broker.</p>
+        <p class="pill">Juegos 3D</p>
+        <h2>Juegos 3D creados por el equipo</h2>
+        <p>Explora los videojuegos y experiencias 3D hechas por los estudiantes. Selecciona un juego para jugarlo aquí mismo.</p>
       </div>
-      <iframe title="Panel del comedero" loading="lazy" src="comedero/" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
+
+      <div class="museum-menu" aria-label="Juegos 3D del equipo">
+        <button class="museum-btn game-btn active" data-game-src="recursos/juegos-3d/Alejandro/Atrapa%20el%20cami%C3%B3n.html" data-game-title="Atrapa el camión (Alejandro)">🚚 Atrapa el camión</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Ethan/bloquelandia%20(1).html" data-game-title="Bloquelandia (Ethan)">🧱 Bloquelandia</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Joseph%20c/Zorro%20artico.html" data-game-title="Zorro ártico (Joseph)">🦊 Zorro ártico</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Juanda/Isla%20Dorada%20-%20Batalla%203D.html" data-game-title="Isla Dorada – Batalla 3D (Juanda)">🏝️ Isla Dorada</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Matias/terreneitor%20(1).html" data-game-title="Terreneitor (Matias)">🚜 Terreneitor</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Samara/no_parpadees.html" data-game-title="No parpadees (Samara)">👁️ No parpadees</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Samuel%20y%20Santiago/La%20gallina%20y%20la%20avenida.html" data-game-title="La gallina y la avenida (Samuel y Santiago)">🐔 Gallina y avenida</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Sergio/Tienda%20Navide%C3%B1a%203D.html" data-game-title="Tienda Navideña 3D (Sergio)">🎄 Tienda Navideña</button>
+        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Vhalery/Estudio%20Rouge.html" data-game-title="Estudio Rouge (Vhalery)">🎨 Estudio Rouge</button>
+      </div>
+
+      <div class="viewer-card museum-viewer">
+        <div class="viewer-card-header">
+          <div>
+            <h3 id="gameTitle">🚚 Atrapa el camión (Alejandro)</h3>
+            <p>Juego interactivo. Usa el mouse y el teclado según las instrucciones de cada juego.</p>
+          </div>
+          <span class="chip">Juego 3D</span>
+        </div>
+        <iframe id="gameFrame" class="model-frame" title="Juego 3D del equipo" loading="lazy" src="recursos/juegos-3d/Alejandro/Atrapa%20el%20cami%C3%B3n.html"></iframe>
+        <div class="viewer-fallback">
+          Selecciona un juego con los botones para mostrarlo aquí.
+        </div>
+      </div>
+
+      <p class="pet-note" style="margin-top:24px;">
+        <strong>Equipo Juegos 3D:</strong> Alejandro Gonzales, Ethan Siaucho, Joseph Cordero, Juanda Salamanca, Matias Galindo, Samara Guevara, Samuel Gonzales y Santiago Gonzales, Sergio Orjuela, Vhalery Santos.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== COMEDERO ==================== -->
+  <section class="section alt" id="comedero">
+    <div class="container">
+      <div class="section-head">
+        <p class="pill">Comedero inteligente</p>
+        <h2>Comedero real conectado</h2>
+        <p>Controla el comedero real desde aquí. Cuando el sensor ultrasónico detecta una mascota y sirve croquetas, o cuando pides agua, los animales de &laquo;Explora nuestros modelos 3D&raquo; también comen y beben.</p>
+      </div>
+      <iframe id="frameComedero" title="Panel del comedero" loading="lazy" src="comedero/" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
     </div>
   </section>
 
@@ -1191,6 +1248,11 @@
               <span><strong>Imágenes de razas de perros y gatos:</strong> Nicolas Matias, Santiago Gonzales, Juan David Martinez, Samara Guevara, Joseph Cordero</span>
             </li>
             <li>
+              <span class="team-badge badge-chatgpt">Juegos 3D</span>
+              <strong>Integrantes</strong>
+              <span>Alejandro Gonzales, Ethan Siaucho, Joseph Cordero, Juanda Salamanca, Matias Galindo, Samara Guevara, Samuel Gonzales y Santiago Gonzales, Sergio Orjuela, Vhalery Santos.</span>
+            </li>
+            <li>
               <span class="team-badge badge-all">Todos los equipos</span>
               <strong>Academia IA (responsabilidad compartida)</strong>
               <span>Los 10 temas se repartieron entre estudiantes (individual o en parejas) para crear las fichas de Academia IA.</span>
@@ -1292,7 +1354,7 @@
 
 
     // Museo 3D: botones para cambiar el modelo mostrado
-    const museumButtons = document.querySelectorAll('.museum-btn');
+    const museumButtons = document.querySelectorAll('.museum-btn:not(.game-btn)');
     const museumFrame = document.getElementById('museumFrame');
     const museumTitle = document.getElementById('museumModelTitle');
     museumButtons.forEach(btn => {
@@ -1306,6 +1368,21 @@
         // En móviles ayuda a mantener visible el visor al cambiar
         if (museumFrame) museumFrame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       });
+
+    // Juegos 3D: botones para cambiar el juego mostrado
+    const gameButtons = document.querySelectorAll('.game-btn');
+    const gameFrame = document.getElementById('gameFrame');
+    const gameTitle = document.getElementById('gameTitle');
+    gameButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const src = btn.dataset.gameSrc;
+        gameButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (gameTitle) gameTitle.textContent = btn.textContent.trim();
+        if (gameFrame && src) gameFrame.src = src;
+        if (gameFrame) gameFrame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
     });
 
     // Mostrar modelos 3D al hacer clic (carga los iframes al entrar)
@@ -1315,7 +1392,8 @@
       document.getElementById('framePerro'),
       document.getElementById('frameGato'),
       document.getElementById('frameLoro'),
-      document.getElementById('frameHamster')
+      document.getElementById('frameHamster'),
+      document.getElementById('frameZorro')
     ];
     if (showModelsBtn && viewerStage) {
       showModelsBtn.addEventListener('click', () => {
@@ -1422,7 +1500,16 @@
       });
     })();
 
-  </script>
+  
+    // Comedero real -> animales 3D: el panel avisa y cada modelo come o bebe
+    window.addEventListener('message', function (e) {
+      var d = e.data;
+      if (!d || d.tipo !== 'comedero' || !d.accion) return;
+      document.querySelectorAll('iframe.model-frame').forEach(function (f) {
+        if (f.contentWindow && /modelos3d\/(perro|gato|loro|hamster|zorro)/.test(f.src || '')) f.contentWindow.postMessage(d, '*');
+      });
+    });
+</script>
 </body>
 </html>
 

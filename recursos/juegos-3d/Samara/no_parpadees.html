@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>No parpadees</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#000;color:#d9d4c7;font-family:Georgia,serif;touch-action:none}
+canvas{display:block;width:100%;height:100%}
+#cv{image-rendering:pixelated}
+#hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;font-size:18px;pointer-events:none;text-shadow:0 0 4px #000}
+#msg{position:fixed;left:0;right:0;top:22%;text-align:center;padding:0 16px;font-size:22px;font-style:italic;pointer-events:none;text-shadow:0 0 6px #000}
+#map{position:fixed;top:calc(44px + env(safe-area-inset-top));right:14px;width:110px;height:110px;opacity:.55}
+.screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;padding:20px;background:rgba(0,0,0,.9);line-height:1.5}
+.screen[hidden]{display:none}
+h1{font-size:clamp(36px,9vw,72px);color:#b3121b;font-weight:normal;letter-spacing:.08em}
+button{font:20px Georgia,serif;background:#14090a;color:#eee;border:1px solid #b3121b;padding:12px 28px;cursor:pointer}
+#touch{display:none}
+@media (pointer:coarse){#touch{display:block}}
+.pad{position:fixed;width:60px;height:60px;padding:0;opacity:.6}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<canvas id="map" width="110" height="110"></canvas>
+<div id="hud"><span id="keys"></span><span id="bat"></span></div>
+<div id="msg"></div>
+<div id="touch">
+ <button class="pad" data-k="KeyW" style="left:78px;bottom:142px">▲</button>
+ <button class="pad" data-k="ArrowLeft" style="left:14px;bottom:78px">↺</button>
+ <button class="pad" data-k="ArrowRight" style="left:142px;bottom:78px">↻</button>
+ <button class="pad" data-k="KeyS" style="left:78px;bottom:16px">▼</button>
+ <button class="pad" id="tl" style="right:20px;bottom:60px;width:96px">Luz</button>
+</div>
+<div class="screen" id="start">
+ <h1>NO PARPADEES</h1>
+ <p>Encuentra las 5 llaves y sal por la puerta roja.<br><b>Él solo se mueve cuando no lo estás alumbrando.</b></p>
+ <p>W / S o ▲ ▼: caminar · A / D: paso lateral<br>Ratón o ← →: girar · F: linterna<br>Ponte audífonos. Contiene sustos y sonidos fuertes.</p>
+ <button id="play">Entrar</button>
+</div>
+<div class="screen" id="end" hidden><h1 id="et"></h1><p id="ep"></p><button id="again">Volver a intentarlo</button></div>
+<script>
+const $=i=>document.getElementById(i);
+const cv=$('cv'),g=cv.getContext('2d'),mg=$('map').getContext('2d');
+const MAP=[
+"#################",
+"#P....#.....#..K#",
+"#.###.#.###.#.#.#",
+"#.#K..#...#...#.#",
+"#.#.#####.#.###.#",
+"#...#...B.#.....#",
+"###.#.#.#####.#.#",
+"#.....#.....#.#.#",
+"#.###.###.#.#.#.#",
+"#K#.....#.#...#B#",
+"#.#.###.#.###.###",
+"#...#K..#...#...#",
+"#.###.#####.###.#",
+"#...#...B.....#.#",
+"###.#.###.###.#.#",
+"#.....#..K#.....E",
+"#################"];
+const N=17;
+let items,me,mon,keys,bat,light,running=false,seen,msgT=0,t=0,walked=0;
+const wall=(x,y)=>{const c=(MAP[y|0]||'')[x|0];return !c||c==='#'||(c==='E'&&keys<5)};
+function reset(){
+ items=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++){const c=MAP[y][x];if(c==='K'||c==='B')items.push({x:x+.5,y:y+.5,type:c})}
+ me={x:1.5,y:1.5,a:0};mon={x:9.5,y:9.5,wait:6};keys=0;bat=100;light=true;seen=false;walked=0;
+ say('La luz es lo único que lo detiene.',4)}
+function say(s,d=2.5){$('msg').textContent=s;msgT=d}
+
+/* ---- sonido ---- */
+let ac,beat=0;
+function tone(f,f2,dur,vol,type='sine'){if(!ac)return;const o=ac.createOscillator(),a=ac.createGain(),n=ac.currentTime;o.type=type;
+ o.frequency.setValueAtTime(f,n);o.frequency.exponentialRampToValueAtTime(f2,n+dur);a.gain.setValueAtTime(vol,n);a.gain.exponentialRampToValueAtTime(.001,n+dur);
+ o.connect(a).connect(ac.destination);o.start();o.stop(n+dur)}
+function drone(){[41,43.5].forEach(f=>{const o=ac.createOscillator(),a=ac.createGain();o.type='sawtooth';o.frequency.value=f;a.gain.value=.025;o.connect(a).connect(ac.destination);o.start()})}
+function scream(){[[900,200],[1350,300],[610,90]].forEach(([a,b])=>tone(a,b,1.1,.18,'sawtooth'))}
+
+/* ---- texturas ---- */
+function tex(base,draw){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle=base;x.fillRect(0,0,64,64);draw(x);
+ for(let i=0;i<700;i++){x.fillStyle=`rgba(0,0,0,${Math.random()*.35})`;x.fillRect(Math.random()*64,Math.random()*64,2,2)}return c}
+const brick=tex('#6d5a50',x=>{x.fillStyle='#2a201c';for(let r=0;r<8;r++){x.fillRect(0,r*8,64,1);for(let i=0;i<5;i++)x.fillRect(i*16+(r%2)*8,r*8,1,8)}
+ x.fillStyle='rgba(90,0,0,.5)';x.fillRect(40,20,3,26);x.fillRect(38,18,8,5)});
+const door=tex('#5c0f12',x=>{x.fillStyle='#250506';[0,21,42,63].forEach(i=>x.fillRect(i,0,2,64));x.fillStyle='#d8a83a';x.fillRect(48,32,6,6)});
+
+/* ---- controles ---- */
+const K={};
+addEventListener('keydown',e=>{K[e.code]=1;if(e.code==='KeyF'&&!e.repeat)toggle();if(e.code.startsWith('Arrow'))e.preventDefault()});
+addEventListener('keyup',e=>K[e.code]=0);addEventListener('blur',()=>{for(const k in K)K[k]=0});
+addEventListener('mousemove',e=>{if(document.pointerLockElement===cv&&running)me.a+=e.movementX*.0025});
+cv.onclick=()=>{if(running&&cv.requestPointerLock){const p=cv.requestPointerLock();p&&p.catch&&p.catch(()=>{})}};
+function toggle(){if(!running)return;light=!light&&bat>0;tone(1200,400,.05,.1,'square')}
+document.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.onpointerdown=e=>{e.preventDefault();K[k]=1};
+ b.onpointerup=b.onpointercancel=b.onpointerleave=()=>K[k]=0});
+$('tl').onpointerdown=toggle;
+
+/* ---- lógica ---- */
+function move(o,dx,dy,r=.22){if(!wall(o.x+dx+Math.sign(dx)*r,o.y-r)&&!wall(o.x+dx+Math.sign(dx)*r,o.y+r))o.x+=dx;
+ if(!wall(o.x-r,o.y+dy+Math.sign(dy)*r)&&!wall(o.x+r,o.y+dy+Math.sign(dy)*r))o.y+=dy}
+function los(a,b){const d=Math.hypot(b.x-a.x,b.y-a.y);for(let s=.1;s<d;s+=.1)if(wall(a.x+(b.x-a.x)*s/d,a.y+(b.y-a.y)*s/d))return false;return true}
+function nextCell(){ // BFS desde el jugador hacia el monstruo
+ const s=(me.y|0)*N+(me.x|0),goal=(mon.y|0)*N+(mon.x|0),from={[s]:s},q=[s];
+ for(let i=0;i<q.length;i++){const c=q[i];if(c===goal)return from[c];
+  for(const n of [c-1,c+1,c-N,c+N])if(from[n]===undefined&&!wall(n%N,n/N|0)){from[n]=c;q.push(n)}}
+ return s}
+function end(win){running=false;document.exitPointerLock&&document.exitPointerLock();
+ $('et').textContent=win?'ESCAPASTE':'TE ATRAPÓ';
+ $('ep').textContent=win?`Saliste en ${t|0} segundos. No mires atrás.`:`Tenías ${keys} de 5 llaves. No debiste darle la espalda.`;
+ setTimeout(()=>$('end').hidden=false,win?100:1300)}
+let caught=0;
+function update(dt){
+ t+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').textContent='';
+ me.a+=((K.ArrowRight?1:0)-(K.ArrowLeft?1:0))*2.4*dt;
+ const f=(K.KeyW||K.ArrowUp?1:0)-(K.KeyS||K.ArrowDown?1:0),s=(K.KeyD?1:0)-(K.KeyA?1:0),len=Math.hypot(f,s)||1,v=2.1*dt/len;
+ const c=Math.cos(me.a),n=Math.sin(me.a);move(me,(c*f-n*s)*v,(n*f+c*s)*v);
+ if(f||s){walked+=dt;if(walked>.45){walked=0;tone(90,40,.1,.12,'triangle')}}
+ if(light){bat=Math.max(0,bat-dt*.9);if(!bat){light=false;say('La linterna se apagó...')}}
+ else if(bat<12)bat+=dt*1.5;
+ for(const it of items)if(!it.got&&Math.hypot(it.x-me.x,it.y-me.y)<.55){it.got=1;
+  if(it.type==='K'){keys++;tone(700,1400,.4,.12);say(keys<5?`Llave ${keys} de 5. Algo te escuchó.`:'La puerta roja está abierta. ¡CORRE!')}
+  else{bat=Math.min(100,bat+45);tone(300,900,.25,.1);say('Pilas nuevas.')}}
+ if(keys===5&&me.x>16.1&&me.y>15)return end(true);
+ // el monstruo
+ const dx=mon.x-me.x,dy=mon.y-me.y,d=Math.hypot(dx,dy);
+ let ang=Math.atan2(dy,dx)-me.a;ang=Math.atan2(Math.sin(ang),Math.cos(ang));
+ const lit=light&&Math.abs(ang)<.6&&d<8&&los(me,mon);
+ if(lit&&!seen&&d<6){tone(160,60,.7,.2,'sawtooth');say('Ahí está. No dejes de mirarlo.',1.8)}
+ seen=lit;mon.wait-=dt;
+ if(!lit&&mon.wait<=0){
+  let tx=me.x,ty=me.y;if(!((me.x|0)===(mon.x|0)&&(me.y|0)===(mon.y|0))){const c2=nextCell();tx=c2%N+.5;ty=(c2/N|0)+.5}
+  const ex=tx-mon.x,ey=ty-mon.y,l=Math.hypot(ex,ey)||1,sp=Math.min((.9+keys*.18)*dt,l);mon.x+=ex/l*sp;mon.y+=ey/l*sp}
+ beat-=dt;if(beat<=0&&d<9){tone(70,35,.14,.35);setTimeout(()=>tone(60,30,.12,.25),140);beat=.35+d*.13}
+ if(d<.55){caught=1;scream();end(false)}
+}
+
+/* ---- dibujo ---- */
+const W=400,H=240;cv.width=W;cv.height=H;const Z=new Float32Array(W);const FOV=.66;
+function ghost(x,y,h){ // figura dibujada a mano
+ const s=h/100;g.save();g.translate(x,y);g.scale(s,s);
+ g.fillStyle='#050505';g.beginPath();g.moveTo(-9,-22);g.lineTo(-24,48);g.lineTo(-8,40);g.lineTo(0,50);g.lineTo(9,40);g.lineTo(24,48);g.lineTo(9,-22);g.fill();
+ g.strokeStyle='#050505';g.lineWidth=4;g.beginPath();g.moveTo(-8,-18);g.lineTo(-27,8);g.lineTo(-25,34);g.moveTo(8,-18);g.lineTo(27,8);g.lineTo(25,34);g.stroke();
+ g.fillStyle='#cfc9bd';g.beginPath();g.ellipse(0,-33,11,15,0,0,7);g.fill();
+ g.fillStyle='#000';g.beginPath();g.ellipse(-4.5,-36,3,4,0,0,7);g.ellipse(4.5,-36,3,4,0,0,7);g.fill();g.beginPath();g.ellipse(0,-25,3.5,6,0,0,7);g.fill();
+ g.fillStyle='#f22';g.fillRect(-5,-37,1.5,1.5);g.fillRect(4,-37,1.5,1.5);g.restore()}
+function render(){
+ const dirx=Math.cos(me.a),diry=Math.sin(me.a),px=-diry*FOV,py=dirx*FOV,flick=light?(bat<20&&Math.random()<.25?.3:1):0;
+ let gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,'#1a1512');gr.addColorStop(.5,'#000');gr.addColorStop(1,'#241c16');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ for(let x=0;x<W;x++){const cam=2*x/W-1,rx=dirx+px*cam,ry=diry+py*cam;let mx=me.x|0,my=me.y|0;
+  const ddx=Math.abs(1/rx),ddy=Math.abs(1/ry),sx=rx<0?-1:1,sy=ry<0?-1:1;let tx=(rx<0?me.x-mx:mx+1-me.x)*ddx,ty=(ry<0?me.y-my:my+1-me.y)*ddy,side=0;
+  do{if(tx<ty){tx+=ddx;mx+=sx;side=0}else{ty+=ddy;my+=sy;side=1}}while(!wall(mx,my));
+  const d=Math.max(side?ty-ddy:tx-ddx,.05),h=H/d;Z[x]=d;let u=side?me.x+d*rx:me.y+d*ry;u-=Math.floor(u);
+  g.drawImage(MAP[my][mx]==='E'?door:brick,u*63|0,0,1,64,x,(H-h)/2,1,h);
+  const cone=Math.max(0,1-cam*cam*.8),lum=Math.max(flick*cone*Math.max(0,1-d/8),.07/(1+d*.5))*(side?.75:1);
+  g.fillStyle=`rgba(0,0,0,${1-lum})`;g.fillRect(x,(H-h)/2-1,1,h+2)}
+ const list=items.filter(i=>!i.got).concat([{x:mon.x,y:mon.y,type:'M'}]).sort((a,b)=>Math.hypot(b.x-me.x,b.y-me.y)-Math.hypot(a.x-me.x,a.y-me.y));
+ for(const o of list){const rx=o.x-me.x,ry=o.y-me.y,inv=1/(px*diry-dirx*py),X=inv*(diry*rx-dirx*ry),D=inv*(-py*rx+px*ry);
+  if(D<.15)continue;const sx=W/2*(1+X/D),h=H/D,half=h*.3;
+  let a=Math.max(0,Math.round(sx-half)),b=Math.min(W,Math.round(sx+half));g.save();g.beginPath();let any=false;
+  for(let x=a;x<b;x++)if(Z[x]>D){g.rect(x,0,1,H);any=true}
+  if(any){g.clip();const lum=flick*Math.max(0,1-D/8);
+   if(o.type==='M'){g.globalAlpha=Math.min(1,Math.max(lum*1.6,D<2?.25:.06));ghost(sx,H/2,h)}
+   else{const y=H/2+h*(.28+Math.sin(t*3+o.x)*.03),s=h*.07;g.globalAlpha=Math.max(lum,.45);
+    if(o.type==='K'){g.strokeStyle=g.fillStyle='#f5c542';g.lineWidth=s*.5;g.beginPath();g.arc(sx-s,y,s*.8,0,7);g.stroke();g.fillRect(sx-s*.2,y-s*.25,s*2.4,s*.5);g.fillRect(sx+s*1.5,y,s*.4,s*.9)}
+    else{g.fillStyle='#5fd07a';g.fillRect(sx-s*.7,y-s,s*1.4,s*2.2);g.fillRect(sx-s*.3,y-s*1.4,s*.6,s*.4)}}}
+  g.restore()}
+ if(caught){g.fillStyle='#200';g.fillRect(0,0,W,H);ghost(W/2+(Math.random()-.5)*14,H*.95+(Math.random()-.5)*10,H*2)}
+ $('keys').textContent=`🗝 ${keys}/5`;$('bat').textContent=`Linterna ${Math.ceil(bat)}%`;
+ mg.clearRect(0,0,110,110);const k=110/N;mg.fillStyle='#777';for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(MAP[y][x]==='#')mg.fillRect(x*k,y*k,k,k);
+ mg.fillStyle='#c22';mg.fillRect(16*k,15*k,k,k);mg.fillStyle='#fff';mg.beginPath();mg.arc(me.x*k,me.y*k,2.5,0,7);mg.fill();
+ mg.strokeStyle='#fff';mg.beginPath();mg.moveTo(me.x*k,me.y*k);mg.lineTo((me.x+dirx)*k,(me.y+diry)*k);mg.stroke()}
+let last=0;
+function loop(ms){const dt=Math.min((ms-last)/1000,.05);last=ms;if(running)update(dt);render();requestAnimationFrame(loop)}
+function start(){ac=ac||(()=>{ac=new(window.AudioContext||window.webkitAudioContext)();drone();return ac})();
+ reset();t=0;caught=0;$('start').hidden=$('end').hidden=true;running=true;document.activeElement.blur();cv.onclick()}
+$('play').onclick=$('again').onclick=start;
+reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>

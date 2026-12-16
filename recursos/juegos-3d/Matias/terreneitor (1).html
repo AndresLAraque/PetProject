@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Terreneitor</title>
+<meta name="claude:search" content="Juego de fútbol en 3D con Terreneitor, un robot azul flotante con camiseta número 7. Permite cabecear a portería, hacer dominadas con contador, bailar, saludar y oírlo decir six seven en un estadio nocturno.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:#050a18;color:#eef3ff;font-family:system-ui,sans-serif;text-align:center}
+main{max-width:900px;margin:auto;padding:10px}
+#v{position:relative;height:62vh;min-height:320px;border-radius:14px;overflow:hidden;touch-action:manipulation}
+#msg{position:absolute;top:12px;width:100%;font:italic 900 2.2rem system-ui;text-shadow:0 2px 8px #000;pointer-events:none}
+.m{display:flex;justify-content:space-around;margin:8px}.m b{display:block;font-size:1.6rem}
+button{font:700 1rem system-ui;padding:12px 14px;margin:3px;border:0;border-radius:10px;background:#1d5bff;color:#fff}
+#toc{background:#c6ff3d;color:#0d1640}button:disabled{opacity:.4}
+</style>
+</head>
+<body>
+<main>
+<div id="v"><div id="msg" role="status">¡Elige una jugada!</div></div>
+<div class="m"><div>Goles<b id="g">0</b></div><div>Fuera<b id="f">0</b></div><div>Atajadas<b id="a">0</b></div><div>Dominadas<b id="d">0</b></div><div>Récord<b id="r">0</b></div></div>
+<button class="j" id="pro">Tiro propulsor (↑)</button><button id="izq">◀ Izquierda</button><button id="cen">Al medio</button><button id="der">Derecha ▶</button><button class="j" id="cab">Cabecear</button><button class="j" id="dom">Dominadas</button><button id="toc" disabled>¡Cabeza!</button><button class="j" id="bai">Bailar</button><button class="j" id="sal">Saludar</button><button class="j" id="six">Six seven</button><button id="cam">Cambiar vista</button><button id="niv">Dificultad: Normal</button>
+<p>Disparo: ← izquierda, ↓ al medio, → derecha (↑ al azar). W A S D mueve a Terreneitor. Portero: mouse o dedo (o J L, I para saltar), y clic o espacio para tirarse.</p>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=i=>document.getElementById(i), T=THREE, V=(x,y,z)=>new T.Vector3(x,y,z);
+const R=new T.WebGLRenderer({antialias:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;
+R.toneMapping=T.ACESFilmicToneMapping;R.outputEncoding=T.sRGBEncoding;$('v').appendChild(R.domElement);
+const S=new T.Scene();S.background=new T.Color(0x0a1430);S.fog=new T.Fog(0x0a1430,30,70);
+const C=new T.PerspectiveCamera(45,1,.1,100);
+function medir(){const w=$('v').clientWidth,h=$('v').clientHeight;R.setSize(w,h);C.aspect=w/h;C.fov=w<h?62:45;C.updateProjectionMatrix()}
+addEventListener('resize',medir);medir();
+S.add(new T.HemisphereLight(0xbfd4ff,0x1c4a22,.65));
+const sol=new T.DirectionalLight(0xffffff,1.1);sol.position.set(6,14,8);sol.castShadow=true;sol.shadow.mapSize.set(1024,1024);
+Object.assign(sol.shadow.camera,{left:-12,right:12,top:12,bottom:-12});S.add(sol);
+function textura(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'));const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+const mat=(color,metal=0,rug=.6,extra={})=>new T.MeshStandardMaterial({color,metalness:metal,roughness:rug,...extra});
+function pieza(geo,m,x=0,y=0,z=0,padre=S){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;padre.add(o);return o}
+const bola=r=>new T.SphereGeometry(r,32,24), tubo=(a,b,h)=>new T.CylinderGeometry(a,b,h,32), caja=(a,b,c)=>new T.BoxGeometry(a,b,c);
+
+const cesped=textura(1024,1024,c=>{
+  for(let i=0;i<16;i++){c.fillStyle=i%2?'#2e8b3e':'#267535';c.fillRect(0,i*64,1024,64)}
+  for(let i=0;i<30000;i++){c.fillStyle=Math.random()<.5?'#0003':'#cfff9a2a';c.fillRect(Math.random()*1024,Math.random()*1024,1,4)}
+  c.strokeStyle='#fff';c.lineWidth=5;
+  c.strokeRect(80,307,864,700);c.strokeRect(262,307,500,210);c.strokeRect(390,307,244,80);
+  c.beginPath();c.arc(512,517,90,0,Math.PI);c.stroke();
+});
+const suelo=pieza(new T.PlaneGeometry(40,40),mat(0xffffff,0,.95,{map:cesped}));suelo.rotation.x=-Math.PI/2;suelo.receiveShadow=true;
+const blanco=mat(0xffffff,.3,.3);
+for(const x of[-4,4])pieza(tubo(.1,.1,3),blanco,x,1.5,-8);
+pieza(tubo(.1,.1,8.1),blanco,0,3,-8).rotation.z=Math.PI/2;
+const red=[];
+for(let x=-4;x<=4;x+=.4)red.push(V(x,3,-8),V(x,2.6,-9.5),V(x,2.6,-9.5),V(x,0,-9.5));
+for(let y=0;y<=2.6;y+=.325)red.push(V(-4,y,-9.5),V(4,y,-9.5));
+S.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(red),new T.LineBasicMaterial({color:0xdddddd,transparent:true,opacity:.6})));
+
+const gente=new T.InstancedMesh(caja(.35,.6,.3),new T.MeshLambertMaterial(),1400), o=new T.Object3D(), col=new T.Color();
+for(let i=0;i<1400;i++){const f=i%14,n=Math.floor(i/14);o.position.set(-25+n*.5+Math.random()*.15,1.4+f*.55,-14-f*.75);o.updateMatrix();gente.setMatrixAt(i,o.matrix);gente.setColorAt(i,col.setHSL(Math.random(),.5,.3+Math.random()*.35))}
+S.add(gente);
+pieza(caja(52,1.2,.3),mat(0x07102a),0,.6,-12);
+const valla=textura(1024,64,c=>{c.fillStyle='#5ef2ff';c.font='bold 38px sans-serif';for(let i=0;i<3;i++)c.fillText('TERRENEITOR ARENA',i*345,46)});
+pieza(new T.PlaneGeometry(30,1),new T.MeshBasicMaterial({map:valla,transparent:true}),0,.65,-11.8);
+for(const x of[-15,-7,7,15]){pieza(tubo(.15,.2,11),mat(0x556080,.8),x,5.5,-18);pieza(caja(2.6,1.2,.3),new T.MeshBasicMaterial({color:0xffffff}),x,11,-18)}
+
+const robot=new T.Group();S.add(robot);
+const azul=mat(0x1d5bff,.75,.22), acero=mat(0xc4cfe4,.9,.28), negro=mat(0x040814,.6,.08), luz=new T.MeshBasicMaterial({color:0x8ff8ff});
+const camiseta=textura(1024,512,c=>{
+  c.fillStyle='#f4f6fb';c.fillRect(0,0,1024,512);
+  c.fillStyle='#c9a227';c.fillRect(0,0,1024,28);c.fillRect(0,480,1024,32);
+  c.fillStyle='#10245c';c.textAlign='center';
+  for(const x of[0,512,1024]){c.font='900 270px sans-serif';c.fillText('7',x,370);c.font='bold 46px sans-serif';c.fillText('TERRENEITOR',x,440)}
+});
+pieza(tubo(.62,.5,1),mat(0xffffff,0,.75,{map:camiseta}),0,0,0,robot);
+pieza(tubo(.2,.2,.25),acero,0,.6,0,robot);
+const cabeza=new T.Group();cabeza.position.y=1.15;robot.add(cabeza);
+pieza(bola(.55),azul,0,0,0,cabeza);
+pieza(bola(.45),negro,0,-.02,.17,cabeza).scale.set(1,.62,1);
+for(const x of[-.17,.17])pieza(bola(.075),luz,x,0,.6,cabeza);
+const boca=pieza(caja(.2,.035,.03),luz,0,-.16,.6,cabeza);
+for(const x of[-.56,.56])pieza(tubo(.16,.16,.14),acero,x,0,0,cabeza).rotation.z=Math.PI/2;
+function brazo(l){
+  const h=new T.Group(), e=new T.Group();h.position.set(l*.72,.33,0);robot.add(h);
+  pieza(bola(.2),azul,0,0,0,h);pieza(tubo(.1,.09,.5),acero,0,-.3,0,h);
+  e.position.y=-.58;h.add(e);pieza(bola(.13),negro,0,0,0,e);pieza(tubo(.11,.09,.45),azul,0,-.27,0,e);pieza(bola(.15),acero,0,-.57,0,e);
+  return{h,e,l};
+}
+const brazos=[brazo(-1),brazo(1)];
+pieza(tubo(.5,.32,.35),acero,0,-.66,0,robot);
+const llama=pieza(new T.ConeGeometry(.28,.9,32),new T.MeshBasicMaterial({color:0x5ef2ff,transparent:true,opacity:.75,blending:T.AdditiveBlending}),0,-1.3,0,robot);
+llama.rotation.x=Math.PI;llama.castShadow=false;
+const fuego=new T.PointLight(0x35cfff,2,5);fuego.position.y=-1.2;robot.add(fuego);
+
+const balon=pieza(bola(.3),mat(0xffffff,0,.4,{map:textura(512,256,c=>{
+  c.fillStyle='#f5f5f5';c.fillRect(0,0,512,256);c.fillStyle='#111';
+  for(let i=0;i<14;i++){c.beginPath();const x=(i%7)*76+(i>6?38:10),y=i>6?175:80;for(let k=0;k<5;k++)c.lineTo(x+24*Math.sin(k*1.257),y-24*Math.cos(k*1.257));c.fill()}
+})}));
+
+const portero=new T.Group();portero.position.set(0,0,-7.6);S.add(portero);
+const rojo=mat(0xd3121f,0,.7), piel=mat(0xc68a62,0,.65), oscuro=mat(0x14161f,0,.7), guante=mat(0xf4f4f4,0,.5);
+function hueso(a,b,r1,r2,m){const d=b.clone().sub(a),p=pieza(tubo(r2,r1,d.length()),m,0,0,0,portero);p.position.copy(a).addScaledVector(d,.5);p.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());pieza(bola(r1),m,a.x,a.y,a.z,portero);pieza(bola(r2),m,b.x,b.y,b.z,portero)}
+for(const l of[-1,1]){
+  hueso(V(l*.2,1.05,0),V(l*.27,.58,.05),.16,.12,oscuro);hueso(V(l*.27,.58,.05),V(l*.3,.12,0),.12,.08,rojo);
+  pieza(caja(.2,.14,.38),oscuro,l*.3,.08,.08,portero);
+  hueso(V(l*.4,1.75,0),V(l*.75,1.9,.05),.14,.1,rojo);hueso(V(l*.75,1.9,.05),V(l*.9,2.35,.1),.09,.07,piel);
+  pieza(bola(.16),guante,l*.93,2.47,.1,portero).scale.set(1,1.3,.6);
+}
+hueso(V(0,1.12,0),V(0,1.7,0),.28,.39,rojo);
+const dorsal=textura(128,128,c=>{c.fillStyle='#fff';c.font='900 90px sans-serif';c.textAlign='center';c.fillText('1',64,96)});
+pieza(new T.PlaneGeometry(.45,.45),new T.MeshBasicMaterial({map:dorsal,transparent:true}),0,1.5,.4,portero);
+pieza(tubo(.1,.11,.2),piel,0,2.08,0,portero);pieza(bola(.26),piel,0,2.32,0,portero).scale.y=1.15;
+pieza(bola(.275),oscuro,0,2.42,-.05,portero).scale.set(1,.85,1);
+for(const x of[-.09,.09])pieza(bola(.03),oscuro,x,2.34,.25,portero);
+const meta=V(0,0,0);let atajadas=0,vista=0,zoom=1;
+const vistas=[[4,4.2,12.5],[1.5,4,-15],[13,5,3],[.1,19,7],[-7,2.2,-1]];
+const mira=V(0,2.2,0);
+$('cam').onclick=()=>vista=(vista+1)%vistas.length;
+function apuntar(e){
+  const q=R.domElement.getBoundingClientRect(), nx=(e.clientX-q.left)/q.width*2-1, ny=1-(e.clientY-q.top)/q.height;
+  const lado=C.matrixWorld.elements[0]<0?-1:1;
+  meta.x=Math.max(-3.6,Math.min(3.6,nx*4.5*lado));meta.y=Math.max(0,Math.min(1.3,(ny-.35)*2.5));
+}
+R.domElement.style.touchAction='none';
+R.domElement.addEventListener('pointermove',apuntar);R.domElement.addEventListener('pointerdown',apuntar);
+R.domElement.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.6,Math.min(1.5,zoom+e.deltaY*.001))},{passive:false});
+function ataja(b){
+  const a=portero.rotation.z, dx=b.x-portero.position.x, dy=b.y-portero.position.y;
+  const k=Math.max(.2,Math.min(2.5,-dx*Math.sin(a)+dy*Math.cos(a)));
+  return Math.hypot(dx+k*Math.sin(a),dy-k*Math.cos(a))<(clavado>0?1.05:.75);
+}
+let modo='listo',t=0,golpe=0,goles=0,fuera=0,dom=0,record=0,vy=0,vx=0,fin,ini=V(0,0,0),habla=0;
+try{record=+localStorage.getItem('record')||0}catch(e){}
+$('r').textContent=record;
+const reposoBalon=()=>balon.position.set(1.4,.3,4.5);reposoBalon();
+const msg=s=>$('msg').textContent=s;
+function decir(s,lang){
+  habla=1.8;
+  try{const u=new SpeechSynthesisUtterance(s);u.lang=lang;u.pitch=.6;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+function botones(libre){document.querySelectorAll('.j').forEach(b=>b.disabled=!libre)}
+function reposo(){modo='listo';botones(true);$('toc').disabled=true;reposoBalon()}
+let apunta=null;
+function jugar(m){botones(false);modo=m;t=0;apunta=null;msg('')}
+$('cab').onclick=()=>jugar('centro');
+$('dom').onclick=()=>{jugar('dom');dom=0;$('d').textContent=0;$('toc').disabled=false;balon.position.set(base.x,6.5,base.z);vy=vx=0};
+$('bai').onclick=()=>{jugar('baile');msg('¡A bailar!')};
+$('sal').onclick=()=>{jugar('saludo');msg('¡Hola!');decir('¡Hola! Soy Terreneitor','es-ES')};
+$('six').onclick=()=>{jugar('six');msg('¡Six seven!');decir('six seven','en-US')};
+function cabecear(){
+  if(modo!=='dom')return;golpe=1;
+  if(vy<0&&Math.abs(balon.position.y-3.95)<.9&&Math.abs(balon.position.x-robot.position.x)<1){
+    vy=6+Math.random();vx=(Math.random()-.5)*2;$('d').textContent=++dom;
+    if(dom>record){record=dom;$('r').textContent=record;try{localStorage.setItem('record',record)}catch(e){}}
+  }
+}
+$('toc').onclick=cabecear;R.domElement.onpointerdown=cabecear;
+addEventListener('keydown',e=>{if(e.code==='Space'&&modo==='dom'){e.preventDefault();if(!e.repeat)cabecear()}});
+
+const base={x:0,z:4}, teclas={};
+addEventListener('keydown',e=>{if(e.code.startsWith('Arrow'))e.preventDefault();teclas[e.code]=true;if(e.code==='KeyI')meta.y=1.3;
+  if(e.repeat)return;
+  if(e.code==='ArrowUp'&&modo==='listo')jugar('prop');
+  const d={ArrowLeft:-1,ArrowDown:0,ArrowRight:1}[e.code];if(d!==undefined)elegir(d)});
+function elegir(d){
+  if(modo==='listo')jugar('prop');
+  if(modo==='prop'||modo==='centro'){apunta=d*(C.matrixWorld.elements[0]<0?-1:1);msg(['A la izquierda','Al medio','A la derecha'][d+1])}
+}
+$('izq').onclick=()=>elegir(-1);$('cen').onclick=()=>elegir(0);$('der').onclick=()=>elegir(1);
+addEventListener('keyup',e=>{teclas[e.code]=false;if(e.code==='KeyI')meta.y=0});
+addEventListener('blur',()=>{for(const k in teclas)teclas[k]=false;meta.y=0});
+const eje=(a,b)=>(teclas[b]?1:0)-(teclas[a]?1:0);
+function mover(dt){
+  const lado=C.matrixWorld.elements[0]<0?-1:1;
+  meta.x=Math.max(-3.6,Math.min(3.6,meta.x+eje('KeyJ','KeyL')*lado*6*dt));
+  if(modo==='listo'||modo==='baile'||modo==='saludo'||modo==='six'){
+    base.x=Math.max(-2.5,Math.min(2.5,base.x+eje('KeyA','KeyD')*lado*4*dt));
+    base.z=Math.max(1,Math.min(6,base.z+eje('KeyW','KeyS')*lado*4*dt));
+  }
+  if(modo==='listo')balon.position.set(base.x+1.4,.3,base.z+.5);
+}
+function adorno(geo,color,x,y,z,extra){const m=pieza(geo,new T.MeshBasicMaterial({color,...extra}),x,y,z);m.castShadow=false;return m}
+for(const x of[-15,-7,7,15])adorno(bola(2.2),0xbfe4ff,x,11,-18,{transparent:true,opacity:.16,blending:T.AdditiveBlending,depthWrite:false});
+const estrellas=[];for(let i=0;i<500;i++)estrellas.push(V(Math.random()*90-45,10+Math.random()*25,-35-Math.random()*10));
+S.add(new T.Points(new T.BufferGeometry().setFromPoints(estrellas),new T.PointsMaterial({color:0xffffff,size:.12,fog:false})));
+pieza(caja(40,.3,4),mat(0x26304c,.7,.4),0,10.2,-25);
+for(const x of[-12,12])for(const z of[-8,10]){pieza(tubo(.04,.04,1.6),blanco,x,.8,z);adorno(caja(.6,.4,.02),0xffd21f,x+.3,1.4,z)}
+const lados=[];for(const x of[-4,4]){for(let y=0;y<=2.6;y+=.325)lados.push(V(x,y,-8),V(x,y,-9.5));for(let z=-8;z>=-9.5;z-=.375)lados.push(V(x,0,z),V(x,2.7,z))}
+for(let z=-8;z>=-9.5;z-=.375){const y=3+(z+8)*.267;lados.push(V(-4,y,z),V(4,y,z))}
+S.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(lados),new T.LineBasicMaterial({color:0xdddddd,transparent:true,opacity:.45})));
+let nivel=1,dur=1.3,clavado=0,sentido=1;
+$('niv').onclick=()=>{nivel=(nivel+1)%3;$('niv').textContent='Dificultad: '+['Fácil','Normal','Difícil'][nivel]};
+function tirarse(d){
+  if(clavado>0||modo==='dom')return;
+  const dif=meta.x-portero.position.x;
+  sentido=d||Math.sign(Math.abs(dif)>.4?dif:meta.x)||1;clavado=.9;
+}
+R.domElement.addEventListener('pointerdown',()=>tirarse(0));
+addEventListener('keydown',e=>{if(e.code==='Space'&&modo!=='dom'){e.preventDefault();if(!e.repeat)tirarse(eje('KeyJ','KeyL')*(C.matrixWorld.elements[0]<0?-1:1))}});
+$('pro').onclick=()=>jugar('prop');
+function lanzar(){
+  const libre=apunta===null, gol=Math.random()<(libre?.8:.9), lado=apunta||(Math.random()<.5?-1:1);
+  const x=libre?Math.random()*6-3:apunta*2.8+Math.random()*.8-.4;
+  const fin0=gol?V(x,.4+Math.random()*2,-8.8):apunta===0?V(x,5,-10):V(lado*(5.5+Math.random()*2),1+Math.random()*3,-10);
+  fin=fin0;
+  fin.gol=gol;ini.copy(balon.position);modo='tiro';t=0;
+  const rapido=Math.random()<.5;dur=(rapido?.8:1.7)*[1.3,1,.75][nivel];msg(rapido?'¡Tiro rápido!':'Tiro lento');
+}
+const estela=[1,2,3,4,5,6].map(i=>adorno(bola(.28-i*.03),0x5ef2ff,0,-9,0,{transparent:true,opacity:.45-i*.06,blending:T.AdditiveBlending,depthWrite:false}));
+const cielo=new T.Scene();cielo.background=new T.Color(0x26375f);
+for(const[x,y,z]of[[-6,8,4],[6,8,4],[-6,8,-6],[6,8,-6],[0,10,0]]){const p=new T.Mesh(caja(3,.3,2),new T.MeshBasicMaterial({color:0xffffff}));p.position.set(x,y,z);cielo.add(p)}
+const piso=new T.Mesh(caja(30,.2,30),new T.MeshBasicMaterial({color:0x1d5a2c}));piso.position.y=-4;cielo.add(piso);
+S.environment=new T.PMREMGenerator(R).fromScene(cielo,.04).texture;
+const papeles=[],tonos=[];for(let i=0;i<600;i++){papeles.push(V(Math.random()*16-8,3+Math.random()*7,Math.random()*10-9));const c=col.setHSL(Math.random(),.9,.6);tonos.push(c.r,c.g,c.b)}
+const geoP=new T.BufferGeometry().setFromPoints(papeles);geoP.setAttribute('color',new T.Float32BufferAttribute(tonos,3));
+const confeti=new T.Points(geoP,new T.PointsMaterial({size:.14,vertexColors:true}));S.add(confeti);
+const reloj=new T.Clock();
+R.setAnimationLoop(()=>{
+  const dt=Math.min(reloj.getDelta(),.033), n=reloj.elapsedTime, s=Math.sin(n*7), b=balon.position;
+  t+=dt;mover(dt);golpe=Math.max(0,golpe-dt*4);habla=Math.max(0,habla-dt);
+  if(modo==='centro'){
+    const p=Math.min(t,1);
+    b.set(base.x+(-7-base.x)*(1-p),.4+3.55*p+Math.sin(p*Math.PI)*2.5,base.z);
+    if(p>.85)golpe=1;
+    if(p===1){
+      lanzar();
+    }
+  }else if(modo==='prop'){
+    const p=Math.min(t/.7,1);
+    b.set(base.x+1.4*(1-p),.3+.8*p,base.z+.5-1.6*p);
+    if(p===1)lanzar();
+  }else if(modo==='tiro'){
+    const p=Math.min(t/dur,1), antes=b.z;b.lerpVectors(ini,fin,p);b.y+=Math.sin(p*Math.PI)*1.3;
+    if(antes>-7.3&&b.z<=-7.3&&ataja(b)){$('a').textContent=++atajadas;msg('¡Atajada!');ini.copy(b);fin=V(b.x*1.5,.3,-3);modo='rebote';t=0}
+    else if(p===1){
+      modo='fin';t=0;
+      if(fin.gol){$('g').textContent=++goles;modo='festejo';msg('¡GOOOL! ¡SIUUU!');decir('Siuuuu','es-ES')}
+      else{$('f').textContent=++fuera;msg('¡Fuera!')}
+    }
+  }else if(modo==='rebote'){const p=Math.min(t,1);b.lerpVectors(ini,fin,p);b.y+=Math.sin(p*Math.PI)*1.5;if(p===1){modo='fin';t=0}}
+  else if(modo==='fin'){if(t>1.8)reposo()}
+  else if(modo==='dom'){
+    vy-=9*dt;b.y+=vy*dt;b.x+=vx*dt;if(Math.abs(b.x)>2.5)vx*=-1;
+    robot.position.x+=(b.x-robot.position.x)*Math.min(1,dt*6);
+    if(b.y<2){msg('Se cayó: '+dom+' dominadas');reposo()}
+  }else if(modo==='festejo'){if(t>2.6){msg('');reposo()}}
+  else if(modo!=='listo'&&t>4){msg('');reposo()}
+  const baila=modo==='baile';
+  robot.position.y=2+Math.sin(n*3)*.08+golpe*.3+(baila?Math.abs(s)*.3:0);
+  robot.position.z=base.z;
+  if(modo!=='dom')robot.position.x=base.x+(baila?s*.7:0);
+  const salto=modo==='festejo'?Math.min(t/1.1,1):0;
+  robot.rotation.y=Math.PI+(salto?salto*Math.PI*2:0);
+  robot.position.y+=Math.sin(salto*Math.PI)*1.8;
+  cabeza.rotation.x=-golpe*.35;
+  boca.scale.y=habla?1+Math.abs(Math.sin(n*20))*4:1;
+  for(const{h,e,l}of brazos){
+    h.rotation.set(0,0,l*.25);e.rotation.set(0,0,0);
+    if(baila){h.rotation.z=l*(1.8+s*l*.7);e.rotation.z=l*.8}
+    if(modo==='six'){h.rotation.x=-.5;e.rotation.x=-1.2+s*l*.55}
+    if(modo==='festejo'){h.rotation.z=l*(t<.8?2.6:.75);h.rotation.x=t<.8?0:-.45}
+    if(modo==='saludo'&&l===1){h.rotation.z=2.3;e.rotation.z=.6+Math.sin(n*10)*.5}
+  }
+  const patea=modo==='prop'||(modo==='tiro'&&t<.25);
+  robot.rotation.x+=((patea?.9:0)-robot.rotation.x)*Math.min(1,dt*10);
+  llama.scale.y=(patea?1.8:1)+Math.random()*.35;
+  for(let i=estela.length-1;i>=0;i--){if(modo==='tiro')estela[i].position.copy(i?estela[i-1].position:b);else estela[i].position.y=-9}
+  if(modo!=='listo')balon.rotation.x+=dt*7;
+  const k=Math.min(1,dt*9);
+  portero.position.x+=(meta.x-portero.position.x)*k;portero.position.y+=(meta.y-portero.position.y)*k;
+  clavado=Math.max(0,clavado-dt);
+  const est=Math.min(1,Math.sin(clavado/.9*Math.PI)*1.6);
+  portero.rotation.z=-portero.position.x*meta.y*.22*(1-est)-sentido*1.3*est;
+  portero.position.x=Math.max(-3.6,Math.min(3.6,portero.position.x+sentido*(clavado>.45?6:0)*dt));
+  portero.position.y+=(meta.y+est*.7-portero.position.y)*Math.min(1,est*.6);
+  const objetivo=V(0,2,vista===1||vista===4?-5:0);mira.lerp(modo==='tiro'?objetivo.clone().lerp(b,.6):objetivo,Math.min(1,dt*4));
+  confeti.visible=modo==='festejo';confeti.position.y=modo==='festejo'?-t*2.2:0;
+  C.position.lerp(V(...vistas[vista]).sub(objetivo).multiplyScalar(zoom).add(objetivo),Math.min(1,dt*4));C.lookAt(mira);
+  R.render(S,C);
+});
+</script>
+</body>
+</html>
