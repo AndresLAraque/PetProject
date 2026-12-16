@@ -143,6 +143,7 @@
   function pintarConexion() {
     const el = $('conexion');
     const broker = cliente && cliente.connected;
+    informarPadre(broker && placaOnline);
     el.className = broker && placaOnline ? 'ok' : 'mal';
     el.textContent = !broker ? 'Sin conexión al servidor'
       : placaOnline ? 'Comedero en línea' : 'Comedero desconectado';
@@ -153,6 +154,7 @@
     if (prevPorciones !== null && d.porciones > prevPorciones) avisar('croquetas');
     if (prevPorciones !== null && d.agua && !prevAgua) avisar('agua');
     prevPorciones = d.porciones; prevAgua = !!d.agua;
+    ultPorc = d.porciones; ultTope = d.tope; informarPadre(true);
     umbral = d.umbral ?? umbral;
     autoActivo = !!d.auto;
     $('umbral').style.left = (umbral / MAX_CM * 100) + '%';
@@ -191,6 +193,10 @@
     if (window.parent !== window) window.parent.postMessage({ tipo: 'comedero', accion }, '*');
   }
   let prevPorciones = null, prevAgua = false;
+  let ultPorc, ultTope;
+  function informarPadre(online) {
+    if (window.parent !== window) window.parent.postMessage({ tipo: 'comedero-estado', online: !!online, porciones: ultPorc, tope: ultTope }, '*');
+  }
 
   function anotarEvento(e) {
     // si la pagina esta dentro de IA LAB, avisarle para que los animales 3D coman o beban

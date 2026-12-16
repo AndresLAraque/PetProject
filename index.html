@@ -1095,7 +1095,7 @@
         <h2>Comedero real conectado</h2>
         <p>Controla el comedero real desde aquí. Cuando el sensor ultrasónico detecta una mascota y sirve croquetas, o cuando pides agua, los animales de &laquo;Explora nuestros modelos 3D&raquo; también comen y beben.</p>
       </div>
-      <iframe id="frameComedero" title="Panel del comedero" loading="lazy" src="comedero/index.html" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
+      <iframe id="frameComedero" title="Panel del comedero" src="comedero/index.html" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
     </div>
   </section>
 
@@ -1501,15 +1501,44 @@
     })();
 
   
-    // Comedero real -> animales 3D: el panel avisa y cada modelo come o bebe
-    window.addEventListener('message', function (e) {
-      var d = e.data;
-      if (!d || d.tipo !== 'comedero' || !d.accion) return;
-      document.querySelectorAll('iframe.model-frame').forEach(function (f) {
-        if (f.contentWindow && /modelos3d\/(perro|gato|loro|hamster|zorro)/.test(f.src || '')) f.contentWindow.postMessage(d, '*');
+    // Comedero real -> animales 3D. El panel avisa; aqui se abren los modelos y cada animal come o bebe.
+    (function () {
+      const chip = document.getElementById('chipComedero');
+      const marcos = () => Array.from(document.querySelectorAll('iframe.model-frame'))
+        .filter(f => /modelos3d\/(perro|gato|loro|hamster|zorro)/.test(f.dataset.src || f.src || ''));
+      function enviar(f, d) {
+        const mandar = () => setTimeout(() => f.contentWindow && f.contentWindow.postMessage(d, '*'), 1500);
+        if (f.dataset.cargado === '1') f.contentWindow.postMessage(d, '*');
+        else f.addEventListener('load', () => { f.dataset.cargado = '1'; mandar(); }, { once: true });
+      }
+      marcos().forEach(f => f.addEventListener('load', () => { f.dataset.cargado = '1'; }));
+      window.addEventListener('message', function (e) {
+        const d = e.data;
+        if (!d) return;
+        if (d.tipo === 'comedero-estado' && chip) {
+          chip.className = d.online ? 'ok' : 'mal';
+          chip.textContent = '🐾 Comedero ' + (d.online ? 'en línea' : 'desconectado') +
+            (d.online && d.porciones !== undefined ? ' · ' + d.porciones + '/' + d.tope : '');
+          return;
+        }
+        if (d.tipo !== 'comedero' || !d.accion) return;
+        const boton = document.getElementById('showModelsBtn'), escena = document.getElementById('viewerStage');
+        if (boton && escena && !escena.classList.contains('show')) boton.click();   // abre y carga los modelos
+        marcos().forEach(f => {
+          if (!f.src && f.dataset.src) f.src = f.dataset.src;
+          enviar(f, d);
+        });
       });
-    });
+      if (chip) chip.addEventListener('click', () => document.getElementById('comedero').scrollIntoView({ behavior: 'smooth' }));
+    })();
 </script>
+  <style>
+    #chipComedero{position:fixed;left:16px;bottom:16px;z-index:900;padding:9px 16px;border:0;border-radius:99px;
+      font:700 .85rem system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(31,42,68,.25);background:#475569;color:#fff}
+    #chipComedero.ok{background:#166534;color:#bbf7d0}
+    #chipComedero.mal{background:#7f1d1d;color:#fecaca}
+  </style>
+  <button id="chipComedero" type="button" title="Ir al panel del comedero">🐾 Comedero: sin conectar</button>
 </body>
 </html>
 
