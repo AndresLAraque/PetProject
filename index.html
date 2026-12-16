@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IA LAB | Aprendemos con IA</title>
+  <meta name="description" content="IA LAB: proyecto colaborativo para aprender inteligencia artificial creando una exposición digital interactiva." />
+  <!-- Modelos 3D locales (Three.js) cargados desde recursos/modelos3d/ -->
+  <style>
+    :root{
+      --bg:#f6f8fc;
+      --surface:#ffffff;
+      --ink:#1f2a44;
+      --muted:#5b6b86;
+      --brand:#4f46e5;
+      --brand-2:#06b6d4;
+      --accent:#f59e0b;
+      --green:#10b981;
+      --rose:#f43f5e;
+      --radius:16px;
+      --shadow:0 8px 24px rgba(31,42,68,.08);
+      --max:1180px;
+    }
+    *{box-sizing:border-box}
+    html{scroll-behavior:smooth}
+    body{
+      margin:0;
+      font-family:'Nunito',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      color:var(--ink);
+      background:var(--bg);
+      line-height:1.6;
+    }
+    img{max-width:100%;display:block}
+    a{color:var(--brand)}
+    .container{width:min(var(--max), calc(100% - 48px)); margin:0 auto}
+    .pill{
+      display:inline-block; padding:6px 14px; border-radius:999px;
+      background:#eef2ff; color:var(--brand); font-weight:700; font-size:.85rem;
+      letter-spacing:.2px;
+    }
+    .section{padding:72px 0}
+    .section.alt{background:#eef3fb}
+    .section-head{margin-bottom:32px; max-width:760px}
+    .section-head h2{
+      font-size:clamp(1.8rem,4vw,2.6rem); margin:10px 0 10px; line-height:1.2;
+    }
+    .section-head p{color:var(--muted); font-size:1.05rem; margin:0}
+    .grid{display:grid; gap:24px}
+
+    /* Header */
+    .site-header{
+      position:sticky; top:0; z-index:100;
+      background:rgba(255,255,255,.92); backdrop-filter:blur(10px);
+      border-bottom:1px solid #e6eaf2;
+    }
+    .nav{
+      display:flex; align-items:center; justify-content:space-between;
+      gap:16px; min-height:72px; padding:10px 0;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink);
+      font-weight:800; font-size:1.4rem;
+    }
+    .brand-mark{
+      width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
+      background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff; font-size:1.2rem;
+      box-shadow:0 6px 14px rgba(79,70,229,.3);
+    }
+    .brand span span{color:var(--brand)}
+    .nav-links{display:flex; gap:8px; flex-wrap:wrap; list-style:none; margin:0; padding:0}
+    .nav-links a{
+      text-decoration:none; color:var(--muted); font-weight:700; padding:10px 14px;
+      border-radius:10px; transition:.2s ease; font-size:.95rem;
+    }
+    .nav-links a:hover{color:var(--brand); background:#f0f3ff}
+    .menu-toggle{
+      display:none; border:1px solid #dbe3f0; background:#fff; color:var(--ink);
+      padding:10px 14px; border-radius:10px; font:inherit; font-weight:700; cursor:pointer;
+    }
+
+    /* Hero */
+    .hero{
+      padding:72px 0 56px;
+      background:
+        radial-gradient(ellipse 800px 400px at 10% 0%, #dbeafe 0%, transparent 70%),
+        radial-gradient(ellipse 600px 300px at 90% 20%, #cffafe 0%, transparent 70%),
+        linear-gradient(180deg,#f8faff 0%, var(--bg) 100%);
+      overflow:hidden;
+    }
+    .hero-inner{
+      display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center;
+    }
+    .hero h1{
+      font-size:clamp(2.2rem,5.5vw,3.6rem); line-height:1.1; margin:14px 0 18px;
+      letter-spacing:-.5px;
+    }
+    .hero h1 .highlight{
+      background:linear-gradient(135deg,var(--brand),var(--brand-2));
+      -webkit-background-clip:text; background-clip:text; color:transparent;
+    }
+    .hero .lead{font-size:1.15rem; color:var(--muted); max-width:600px; margin:0 0 28px}
+    .hero-actions{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
+    .btn{
+      display:inline-flex; align-items:center; gap:8px; padding:14px 24px;
+      border-radius:12px; font-weight:800; text-decoration:none; border:2px solid transparent;
+      transition:.2s ease; font-size:1rem; cursor:pointer;
+    }
+    .btn-primary{background:var(--brand); color:#fff; box-shadow:0 8px 20px rgba(79,70,229,.28)}
+    .btn-primary:hover{transform:translateY(-2px); box-shadow:0 10px 24px rgba(79,70,229,.35)}
+    .btn-outline{background:#fff; color:var(--ink); border-color:#d7deea}
+    .btn-outline:hover{border-color:#bfc9db; background:#fafbfd}
+    .hero-stats{
+      display:flex; gap:28px; margin-top:32px; flex-wrap:wrap;
+    }
+    .stat{min-width:90px}
+    .stat strong{display:block; font-size:1.7rem; color:var(--brand); line-height:1}
+    .stat span{font-size:.9rem; color:var(--muted); font-weight:600}
+    .hero-visual{
+      background:#fff; border:1px solid #e6eaf2; border-radius:24px; padding:28px;
+      box-shadow:var(--shadow); position:relative;
+    }
+    .hero-visual .mock{
+      background:linear-gradient(180deg,#f0f4ff 0%, #eefcfb 100%);
+      border-radius:16px; padding:28px; min-height:320px;
+      display:flex; flex-direction:column; justify-content:center; gap:16px;
+    }
+    .mock-card{
+      background:#fff; border-radius:12px; padding:16px 18px; box-shadow:0 4px 12px rgba(31,42,68,.06);
+      display:flex; align-items:center; gap:14px;
+    }
+    .mock-icon{
+      width:46px; height:46px; border-radius:12px; display:grid; place-items:center;
+      font-size:1.3rem; flex-shrink:0;
+    }
+    .mock-card h3{margin:0; font-size:1rem}
+    .mock-card p{margin:2px 0 0; font-size:.85rem; color:var(--muted)}
+    .floating-badge{
+      position:absolute; top:-14px; right:24px; background:#fff; border:1px solid #e6eaf2;
+      padding:10px 16px; border-radius:14px; box-shadow:var(--shadow); font-weight:800;
+      font-size:.9rem; display:flex; align-items:center; gap:8px;
+    }
+    .dot{width:10px; height:10px; border-radius:50%; background:#22c55e; display:inline-block}
+
+    /* Cards / modules */
+    .modules-grid{grid-template-columns:repeat(2, 1fr)}
+    .module-card{
+      background:var(--surface); border:1px solid #e6eaf2; border-radius:var(--radius);
+      padding:28px; box-shadow:var(--shadow);
+    }
+    .module-tag{
+      display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:.8rem;
+      text-transform:uppercase; letter-spacing:.6px; margin-bottom:10px;
+    }
+    .module-tag .num{
+      width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
+      color:#fff; font-size:.8rem;
+    }
+    .module-card h3{margin:4px 0 10px; font-size:1.35rem}
+    .module-card > p{color:var(--muted); margin:0 0 16px}
+    .topic-list{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px}
+    .topic-list li{
+      padding:12px 14px; background:#f7f9fd; border-radius:10px; border:1px solid #edf0f6;
+    }
+    .topic-list li strong{display:block; margin-bottom:2px; color:var(--ink)}
+    .topic-list li span{font-size:.9rem; color:var(--muted)}
+    .topic-example{
+      margin-top:16px; padding:18px; background:#fafbff; border:1px dashed #cfd8ea;
+      border-radius:12px;
+    }
+    .topic-example h4{margin:0 0 10px; font-size:1rem; color:var(--brand)}
+    .topic-example dl{margin:0; display:grid; gap:8px}
+    .topic-example dt{font-weight:800; font-size:.85rem; color:var(--ink)}
+    .topic-example dd{margin:2px 0 0; color:var(--muted); font-size:.92rem}
+    .prompt-box{
+      margin-top:10px; background:#1f2a44; color:#e8eefc; padding:12px 14px;
+      border-radius:10px; font-size:.88rem; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .prompt-box small{display:block; color:#9fb0d6; font-family:'Nunito',sans-serif; font-weight:700; margin-bottom:4px}
+
+    /* PetWorld */
+    .pet-tabs{display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap}
+    .tab-btn{
+      padding:12px 22px; border-radius:12px; border:2px solid #dbe3f0; background:#fff;
+      font:inherit; font-weight:800; color:var(--muted); cursor:pointer; transition:.2s;
+    }
+    .tab-btn.active{background:var(--brand); color:#fff; border-color:var(--brand)}
+    .tab-btn:hover:not(.active){border-color:#b9c7e2; color:var(--ink)}
+    .pet-group{display:none}
+    .pet-group.active{display:block}
+    .pet-grid{grid-template-columns:repeat(5, 1fr)}
+    .pet-card{
+      background:#fff; border:1px solid #e6eaf2; border-radius:16px; overflow:hidden;
+      box-shadow:var(--shadow); display:flex; flex-direction:column;
+    }
+    .pet-photo{
+      aspect-ratio:4/3; background:linear-gradient(135deg,#e0e7ff,#cffafe);
+      display:grid; place-items:center; color:#64748b; font-weight:700; font-size:.9rem;
+      position:relative; overflow:hidden;
+    }
+    .pet-photo img{width:100%; height:100%; object-fit:cover}
+    .pet-photo .photo-placeholder{
+      padding:16px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;
+    }
+    .photo-placeholder .paw{font-size:2.2rem; line-height:1}
+    .pet-body{padding:18px; display:flex; flex-direction:column; gap:10px; flex:1}
+    .pet-body h3{margin:0; font-size:1.2rem}
+    .pet-meta{display:flex; flex-wrap:wrap; gap:6px}
+    .chip{
+      font-size:.72rem; font-weight:800; padding:4px 10px; border-radius:999px;
+      background:#f1f5f9; color:#475569; text-transform:uppercase; letter-spacing:.3px;
+    }
+    .chip.origin{background:#eef2ff; color:#4f46e5}
+    .pet-body p{margin:0; font-size:.88rem; color:var(--muted)}
+    .pet-body p strong{color:var(--ink)}
+    .pet-fact{
+      margin-top:auto; padding:10px 12px; background:#fffbeb; border-radius:10px;
+      font-size:.84rem; color:#92400e; border:1px solid #fde68a;
+    }
+    .pet-fact strong{color:#78350f}
+    .pet-note{
+      margin-top:24px; padding:16px 20px; background:#fff; border:1px solid #e6eaf2;
+      border-radius:12px; color:var(--muted); font-size:.95rem;
+    }
+    .pet-note strong{color:var(--ink)}
+
+    /* 3D */
+    .viewer-grid{grid-template-columns:repeat(2, 1fr)}
+    .viewer-card{
+      background:#fff; border:1px solid #e6eaf2; border-radius:var(--radius);
+      overflow:hidden; box-shadow:var(--shadow);
+    }
+    .viewer-card-header{
+      padding:18px 22px; border-bottom:1px solid #edf0f6;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+    .viewer-card-header h3{margin:0; font-size:1.15rem}
+    .viewer-card-header p{margin:4px 0 0; color:var(--muted); font-size:.88rem}
+    model-viewer{
+      width:100%; height:380px; background:linear-gradient(180deg,#f0f4ff 0%, #e8eef8 100%);
+      display:block;
+    }
+    .viewer-fallback{
+      padding:14px 22px; font-size:.85rem; color:var(--muted); background:#fafbfd;
+      border-top:1px solid #edf0f6;
+    }
+    .viewer-fallback code{background:#eef2f7; padding:2px 6px; border-radius:5px; font-size:.82rem}
+    .viewer-tips{
+      margin-top:24px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+    }
+
+    /* Museo 3D */
+    .museum-menu{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin:0 0 20px;
+    }
+    .museum-btn{
+      border:2px solid #dbe3f0;
+      background:#fff;
+      color:var(--muted);
+      padding:10px 14px;
+      border-radius:12px;
+      font:inherit;
+      font-weight:800;
+      cursor:pointer;
+      transition:.2s ease;
+    }
+    .museum-btn:hover{border-color:#b9c7e2; color:var(--ink);}
+    .museum-btn.active{
+      background:var(--brand);
+      color:#fff;
+      border-color:var(--brand);
+      box-shadow:0 6px 16px rgba(79,70,229,.2);
+    }
+    .museum-viewer .model-frame{height:560px;}
+    @media (max-width: 700px){
+      .museum-viewer .model-frame{height:420px;}
+    }
+    .tip{
+      background:#fff; border:1px solid #e6eaf2; border-radius:12px; padding:18px;
+    }
+    .tip .tip-icon{font-size:1.4rem; margin-bottom:6px}
+    .tip h4{margin:0 0 4px; font-size:.98rem}
+    .tip p{margin:0; color:var(--muted); font-size:.88rem}
+    .viewer-launch{
+      display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:8px;
+    }
+    .viewer-stage{display:none; margin-top:20px;}
+    .viewer-stage.show{display:block;}
+    .model-frame{
+      width:100%; height:420px; border:0; display:block;
+      background:linear-gradient(180deg,#f0f4ff 0%, #e8eef8 100%);
+    }
+    @media (max-width: 700px){
+      .model-frame{height:340px;}
+    }
+
+    /* Asistente 3D flotante */
+    .assistant-widget{
+      position:fixed; right:18px; bottom:18px; z-index:120;
+      display:flex; align-items:flex-end; gap:10px;
+      pointer-events:none;
+    }
+    .assistant-widget.left{left:18px; right:auto; flex-direction:row-reverse; align-items:flex-end;}
+    .assistant-widget.left .assistant-figure{width:260px; height:280px; filter:none;}
+    .assistant-widget.left .assistant-figure iframe{width:100%; height:100%; border:0; background:transparent;}
+    .assistant-bubble{
+      max-width:280px; background:#ffffff; color:var(--ink);
+      border:1px solid #e6eaf2; border-radius:16px 16px 4px 16px;
+      box-shadow:0 10px 28px rgba(31,42,68,.16);
+      padding:14px 16px; pointer-events:auto;
+      transform-origin:bottom right;
+      animation:assistantPop .25s ease;
+    }
+    .assistant-widget.left .assistant-bubble{border-radius:16px 16px 16px 4px; transform-origin:bottom left;}
+    .assistant-bubble .label{
+      display:inline-block; font-size:.72rem; font-weight:800; text-transform:uppercase;
+      letter-spacing:.4px; color:var(--brand); margin-bottom:6px;
+    }
+    .assistant-bubble p{margin:0; font-size:.92rem; line-height:1.45; color:var(--ink);}
+    .assistant-bubble .bubble-actions{margin-top:10px; display:flex; gap:8px; align-items:center; justify-content:space-between;}
+    .assistant-mini-btn{
+      border:0; background:#eef2ff; color:var(--brand); font:inherit; font-size:.78rem;
+      font-weight:800; padding:7px 10px; border-radius:999px; cursor:pointer;
+    }
+    .assistant-mini-btn:hover{background:#e0e7ff;}
+    .assistant-close{
+      border:0; background:transparent; color:#7b8aa3; font-size:1rem; cursor:pointer; padding:4px 6px; line-height:1;
+    }
+    .assistant-figure{
+      width:170px; height:220px; pointer-events:auto; flex:0 0 auto;
+      filter:drop-shadow(0 12px 20px rgba(31,42,68,.2));
+      cursor:pointer;
+    }
+    .assistant-figure iframe{
+      width:100%; height:100%; border:0; background:transparent; display:block;
+      pointer-events:auto;
+    }
+    .assistant-reopen{
+      position:fixed; right:18px; bottom:18px; z-index:119;
+      border:0; background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff;
+      padding:12px 16px; border-radius:999px; font:inherit; font-weight:800; cursor:pointer;
+      box-shadow:0 10px 24px rgba(79,70,229,.3); display:none;
+    }
+    .assistant-reopen.left{left:18px; right:auto;}
+    .assistant-reopen.show{display:inline-flex; align-items:center; gap:8px;}
+    @keyframes assistantPop{from{opacity:0; transform:translateY(8px) scale(.96);}to{opacity:1; transform:translateY(0) scale(1);}}
+    @media (max-width: 700px){
+      .assistant-widget{right:10px; bottom:10px; gap:6px;}
+      .assistant-widget.left{left:10px; right:auto;}
+      .assistant-figure{width:130px; height:170px;}
+      .assistant-widget.left .assistant-figure{width:190px; height:210px;}
+      .assistant-bubble{max-width:220px; padding:12px 13px;}
+      .assistant-bubble p{font-size:.85rem;}
+      .assistant-reopen.left{left:10px;}
+    }
+    @media (max-width: 420px){
+      .assistant-bubble{max-width:185px;}
+      .assistant-figure{width:115px; height:155px;}
+      .assistant-widget.left .assistant-figure{width:160px; height:180px;}
+    }
+
+    /* Vlog */
+    .vlog-menu{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin:0 0 20px;
+    }
+    .vlog-menu-btn{
+      border:2px solid #dbe3f0;
+      background:#fff;
+      color:var(--muted);
+      padding:10px 14px;
+      border-radius:12px;
+      font:inherit;
+      font-weight:800;
+      cursor:pointer;
+      transition:.2s ease;
+    }
+    .vlog-menu-btn:hover{border-color:#b9c7e2; color:var(--ink);}
+    .vlog-menu-btn.active{
+      background:var(--brand);
+      color:#fff;
+      border-color:var(--brand);
+      box-shadow:0 6px 16px rgba(79,70,229,.2);
+    }
+    .vlog-panel{display:none;}
+    .vlog-panel.active{display:block;}
+    .vlog-grid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:28px;
+    }
+    .vlog-card{
+      background:#fff;
+      border:1px solid #e6eaf2;
+      border-radius:var(--radius);
+      overflow:hidden;
+      box-shadow:var(--shadow);
+    }
+    .vlog-card img{
+      width:100%;
+      height:auto;
+      object-fit:contain;
+      padding:0;
+      background:#fff;
+      display:block;
+    }
+    .vlog-card figcaption{
+      padding:12px 14px;
+      font-size:.9rem;
+      color:var(--muted);
+      font-weight:700;
+      border-top:1px solid #edf0f6;
+      text-align:center;
+    }
+    .vlog-block{margin-top:10px;}
+    .vlog-block h3{margin:0 0 14px; font-size:1.4rem; color:var(--ink);}
+    .vlog-block p{margin:0 0 16px; color:var(--muted);}
+    .vlog-card.photo img{width:100%; height:auto; object-fit:contain; padding:0; background:#fff; display:block;}
+    /* Credits */
+
+
+    .credits-grid{grid-template-columns:1.2fr .8fr}
+    .credit-card{
+      background:#fff; border:1px solid #e6eaf2; border-radius:var(--radius);
+      padding:28px; box-shadow:var(--shadow);
+    }
+    .credit-card h3{margin:0 0 16px; font-size:1.2rem}
+    .team-list{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:14px}
+    .team-list li{
+      padding:16px; border-radius:12px; background:#f7f9fd; border:1px solid #edf0f6;
+    }
+    .team-list li strong{display:block; margin-bottom:4px}
+    .team-list li span{color:var(--muted); font-size:.9rem}
+    .team-badge{
+      display:inline-block; font-size:.72rem; font-weight:800; padding:4px 10px;
+      border-radius:999px; margin-bottom:8px; text-transform:uppercase; letter-spacing:.3px;
+    }
+    .badge-claude{background:#ede9fe; color:#6d28d9}
+    .badge-gemini{background:#dbeafe; color:#1d4ed8}
+    .badge-chatgpt{background:#d1fae5; color:#047857}
+    .badge-all{background:#fef3c7; color:#b45309}
+    .credits-meta{display:flex; flex-direction:column; gap:20px}
+    .meta-block h4{margin:0 0 10px; font-size:1rem}
+    .meta-block ul{margin:0; padding-left:20px; color:var(--muted)}
+    .meta-block li{margin-bottom:6px; font-size:.92rem}
+    .placeholder-note{
+      font-size:.85rem; color:var(--muted); font-style:italic; margin-top:10px;
+    }
+
+    /* Footer */
+    .site-footer{
+      padding:36px 0 48px; background:#1a2340; color:#d7deea; margin-top:0;
+    }
+    .footer-inner{
+      display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap;
+    }
+    .footer-brand{font-size:1.3rem; font-weight:800; color:#fff; margin-bottom:6px}
+    .footer-brand span{color:#a5b4fc}
+    .site-footer p{margin:0; color:#aab6cc}
+    .footer-motto{
+      font-size:1.1rem; font-weight:700; color:#fff; text-align:right;
+    }
+    .footer-motto small{display:block; color:#aab6cc; font-weight:600; font-size:.85rem; margin-top:4px}
+
+    /* Responsive */
+    @media (max-width: 1100px){
+      .pet-grid{grid-template-columns:repeat(3, 1fr)}
+    }
+    @media (max-width: 900px){
+      .hero-inner{grid-template-columns:1fr}
+      .hero-visual{max-width:640px}
+      .modules-grid,.viewer-grid,.credits-grid{grid-template-columns:1fr}
+      .viewer-tips{grid-template-columns:1fr}
+    }
+    @media (max-width: 700px){
+      .menu-toggle{display:inline-flex}
+      .nav-links{
+        display:none; width:100%; flex-direction:column; padding:8px 0 16px;
+      }
+      .nav-links.open{display:flex}
+      .nav{flex-wrap:wrap}
+      .pet-grid{grid-template-columns:repeat(2, 1fr)}
+      .footer-motto{text-align:left}
+    }
+    @media (max-width: 480px){
+      .pet-grid{grid-template-columns:1fr}
+      .container{width:min(var(--max), calc(100% - 32px))}
+      .section{padding:56px 0}
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== HEADER / NAVEGACIÓN ==================== -->
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#inicio" aria-label="IA LAB inicio">
+        <div class="brand-mark" aria-hidden="true">🤖</div>
+        <span>IA <span>LAB</span></span>
+      </a>
+      <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="navLinks">Menú</button>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#inicio">Inicio</a></li>
+        <li><a href="#academia">Academia IA</a></li>
+        <li><a href="#petworld">PetWorld</a></li>
+        <li><a href="#experiencia-3d">Experiencia 3D</a></li>
+        <li><a href="#museo-3d">Museo 3D</a></li>
+        <li><a href="#comedero">Comedero</a></li>
+<li><a href="#vlog">Vlog</a></li>
+<li><a href="#creditos">Créditos</a></li>
+      </ul>
+    </div>
+  </header>
+
+  <!-- ==================== INICIO / HERO ==================== -->
+  <section class="hero" id="inicio">
+    <div class="container hero-inner">
+      <div class="hero-copy">
+        <p class="pill">Proyecto colaborativo</p>
+        <h1>Aprendemos con IA, <span class="highlight">creamos en equipo</span> y compartimos nuestro conocimiento.</h1>
+        <p class="lead">
+          Bienvenidos a <strong>IA LAB</strong>, nuestra exposición digital. Aquí reunimos lo que aprendimos sobre
+          inteligencia artificial y lo ponemos en práctica con una experiencia interactiva sobre el mundo de las mascotas.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="#academia">Explorar Academia IA</a>
+          <a class="btn btn-outline" href="#petworld">Conocer PetWorld</a>
+        </div>
+        <div class="hero-stats" aria-label="Resumen del proyecto">
+          <div class="stat"><strong>4</strong><span>Módulos de IA</span></div>
+          <div class="stat"><strong>10</strong><span>Razas de mascotas</span></div>
+          <div class="stat"><strong>2</strong><span>Modelos 3D</span></div>
+        </div>
+      </div>
+
+      <div class="hero-visual" aria-label="Vista previa del proyecto">
+        <div class="floating-badge"><span class="dot"></span> Proyecto en equipo</div>
+        <div class="mock">
+          <div class="mock-card">
+            <div class="mock-icon" style="background:#eef2ff;">📚</div>
+            <div>
+              <h3>Academia IA</h3>
+              <p>Conceptos, ejemplos y actividades sobre inteligencia artificial.</p>
+            </div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-icon" style="background:#ecfeff;">🐾</div>
+            <div>
+              <h3>PetWorld</h3>
+              <p>Fichas de perros y gatos con fotos e información útil.</p>
+            </div>
+          </div>
+          <div class="mock-card">
+            <div class="mock-icon" style="background:#fef3c7;">🧊</div>
+            <div>
+              <h3>Experiencia 3D</h3>
+              <p>Modelos interactivos para explorar y aprender jugando.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== ACADEMIA IA ==================== -->
+  <section class="section" id="academia">
+    <div class="container">
+      <div class="section-head">
+        <p class="pill">Academia IA</p>
+        <h2>Lo que aprendimos sobre Inteligencia Artificial</h2>
+        <p>
+          Esta sección reúne cuatro módulos con los temas vistos en clase. Cada ficha explica el concepto con nuestras
+          propias palabras, incluye un ejemplo cotidiano y un recurso visual.
+        </p>
+      </div>
+
+      <div class="grid modules-grid">
+
+        <!-- Módulo 1 -->
+        <article class="module-card">
+          <div class="module-tag" style="color:#4f46e5;">
+            <span class="num" style="background:#4f46e5;">1</span> Módulo
+          </div>
+          <h3>Fundamentos de IA</h3>
+          <p>Conocemos qué es la inteligencia artificial y en qué se parece o se diferencia de la automatización.</p>
+          <ul class="topic-list">
+            <li>
+              <strong>¿Qué es la IA?</strong>
+              <span>Definición sencilla, cómo funciona y un ejemplo cotidiano.</span>
+            </li>
+            <li>
+              <strong>Automatización</strong>
+              <span>Qué tareas se pueden automatizar y para qué sirve.</span>
+            </li>
+            <li>
+              <strong>IA vs. Automatización</strong>
+              <span>Similitudes, diferencias y cuándo usar cada una.</span>
+            </li>
+          </ul>
+          <div class="topic-example">
+            <h4>Ejemplo de ficha (plantilla)</h4>
+            <dl>
+              <dt>¿Qué es la IA?</dt>
+              <dd>La IA es una tecnología que permite a las máquinas aprender de datos y realizar tareas que normalmente requieren pensamiento humano.</dd>
+              <dt>¿Cómo funciona?</dt>
+              <dd>Recibe información, encuentra patrones y usa esos patrones para dar respuestas o tomar decisiones.</dd>
+              <dt>Ejemplo cotidiano</dt>
+              <dd>Cuando una app de música recomienda canciones según lo que escuchas.</dd>
+            </dl>
+            <div class="prompt-box">
+              <small>Ejemplo de prompt</small>
+              "Explícame qué es la inteligencia artificial con un ejemplo para estudiantes de secundaria."
+            </div>
+          </div>
+        </article>
+
+        <!-- Módulo 2 -->
+        <article class="module-card">
+          <div class="module-tag" style="color:#0891b2;">
+            <span class="num" style="background:#0891b2;">2</span> Módulo
+          </div>
+          <h3>Tipos y herramientas de IA</h3>
+          <p>Exploramos diferentes tipos de IA y una herramienta práctica para crear nuestros propios modelos.</p>
+          <ul class="topic-list">
+            <li>
+              <strong>Tipos de IA</strong>
+              <span>Asistente virtual, visión artificial, IA generativa y Machine Learning.</span>
+            </li>
+            <li>
+              <strong>Teachable Machine</strong>
+              <span>Herramienta de Google para entrenar modelos de forma sencilla.</span>
+            </li>
+          </ul>
+          <div class="topic-example">
+            <h4>Idea para la ficha "Tipos de IA"</h4>
+            <dl>
+              <dt>Asistente virtual</dt>
+              <dd>Responde preguntas y ayuda con tareas (ej.: Siri, Alexa).</dd>
+              <dt>Visión artificial</dt>
+              <dd>Permite que una computadora "vea" e interprete imágenes.</dd>
+              <dt>IA generativa</dt>
+              <dd>Crea textos, imágenes u otros contenidos a partir de instrucciones.</dd>
+              <dt>Machine Learning</dt>
+              <dd>Aprende de ejemplos para mejorar con el tiempo.</dd>
+            </dl>
+          </div>
+        </article>
+
+        <!-- Módulo 3 -->
+        <article class="module-card">
+          <div class="module-tag" style="color:#059669;">
+            <span class="num" style="background:#059669;">3</span> Módulo
+          </div>
+          <h3>Comunicación y aplicaciones de IA</h3>
+          <p>Aprendemos a comunicarnos con la IA y a entender cómo se usan los chatbots y los agentes.</p>
+          <ul class="topic-list">
+            <li>
+              <strong>Prompt</strong>
+              <span>La instrucción que le damos a una IA para obtener una buena respuesta.</span>
+            </li>
+            <li>
+              <strong>Chatbots</strong>
+              <span>Programas que conversan con personas para resolver dudas o tareas.</span>
+            </li>
+            <li>
+              <strong>Chatbot vs. Agente de IA</strong>
+              <span>En qué se diferencian y qué puede hacer cada uno.</span>
+            </li>
+          </ul>
+          <div class="topic-example">
+            <h4>Ejemplo de buen prompt</h4>
+            <dl>
+              <dt>Prompt claro</dt>
+              <dd>"Soy estudiante de secundaria. Haz una lista de 5 cuidados básicos para un gato persa, en lenguaje sencillo."</dd>
+              <dt>¿Por qué funciona?</dt>
+              <dd>Indica quién eres, qué necesitas, el tema y el formato de la respuesta.</dd>
+            </dl>
+          </div>
+        </article>
+
+        <!-- Módulo 4 -->
+        <article class="module-card">
+          <div class="module-tag" style="color:#d97706;">
+            <span class="num" style="background:#d97706;">4</span> Módulo
+          </div>
+          <h3>Alucinaciones de IA</h3>
+          <p>Entendemos por qué la IA a veces se equivoca y cómo verificar la información que nos da.</p>
+          <ul class="topic-list">
+            <li>
+              <strong>Alucinaciones de IA</strong>
+              <span>Qué son, por qué pueden ocurrir y cómo comprobar la información.</span>
+            </li>
+          </ul>
+          <div class="topic-example">
+            <h4>¿Cómo verificar la información?</h4>
+            <dl>
+              <dt>1. Comparar fuentes</dt>
+              <dd>Buscar la misma información en páginas o libros confiables.</dd>
+              <dt>2. Revisar fechas y autores</dt>
+              <dd>Confirmar que la fuente sea actual y tenga responsable.</dd>
+              <dt>3. Preguntar al docente</dt>
+              <dd>Cuando haya dudas, validar con el profesor o una fuente oficial.</dd>
+              <dt>4. Usar criterio propio</dt>
+              <dd>Si algo suena raro o demasiado perfecto, conviene revisarlo.</dd>
+            </dl>
+          </div>
+        </article>
+
+      </div>
+
+      <p class="pet-note" style="margin-top:28px;">
+        <strong>Nota para el equipo:</strong> cada tema debe incluir título, explicación breve con palabras propias,
+        cómo funciona, ejemplo cotidiano e imagen o ilustración. Cuando corresponda, agregar un prompt de ejemplo y una conclusión.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== PETWORLD ==================== -->
+  <section class="section alt" id="petworld">
+    <div class="container">
+      <div class="section-head">
+        <p class="pill">PetWorld</p>
+        <h2>Conoce razas de perros y gatos</h2>
+        <p>
+          Investigamos cinco razas de perros y cinco de gatos. Cada ficha incluye información general y un dato curioso.
+          Recuerda: cada animal tiene su propia personalidad y necesidades.
+        </p>
+      </div>
+
+      <div class="pet-tabs" role="tablist" aria-label="Tipo de mascota">
+        <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-perros" id="tab-perros" data-target="panel-perros">🐶 Perros</button>
+        <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-gatos" id="tab-gatos" data-target="panel-gatos">🐱 Gatos</button>
+      </div>
+
+      <!-- Perros -->
+      <div class="pet-group active" id="panel-perros" role="tabpanel" aria-labelledby="tab-perros">
+        <div class="grid pet-grid">
+
+          <article class="pet-card">
+            <div class="pet-photo">
+              <img src="recursos/imagenes/perros/golden-retriever.png" alt="Golden Retriever" loading="lazy">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Escocia</span><span class="chip">Grande</span></div>
+              <h3>Golden Retriever</h3>
+              <p><strong>Características:</strong> Pelaje dorado, cuerpo atlético y expresión amigable.</p>
+              <p><strong>Comportamiento:</strong> Sociable, inteligente y muy paciente con la familia.</p>
+              <p><strong>Cuidados:</strong> Ejercicio diario, cepillado frecuente y compañía.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Suele aprender órdenes con facilidad y le encanta jugar con agua.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo">
+              <img src="recursos/imagenes/perros/labrador-retriever.png" alt="Labrador Retriever" loading="lazy">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Canadá</span><span class="chip">Grande</span></div>
+              <h3>Labrador Retriever</h3>
+              <p><strong>Características:</strong> Fuerte, de pelo corto y cola gruesa.</p>
+              <p><strong>Comportamiento:</strong> Activo, cariñoso y muy juguetón.</p>
+              <p><strong>Cuidados:</strong> Mucha actividad física, alimentación balanceada y entrenamiento.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Es una de las razas más usadas como perro de ayuda y rescate.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
+              <img src="recursos/imagenes/perros/beagle.png" alt="Beagle" loading="lazy" style="object-fit:contain; padding:10px;">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Reino Unido</span><span class="chip">Mediano</span></div>
+              <h3>Beagle</h3>
+              <p><strong>Características:</strong> Orejas largas, tamaño mediano y gran olfato.</p>
+              <p><strong>Comportamiento:</strong> Curioso, enérgico y sociable.</p>
+              <p><strong>Cuidados:</strong> Paseos diarios, juegos de olfato y supervisión en exteriores.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Su nariz es tan potente que lo hace un excelente rastreador.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
+              <img src="recursos/imagenes/perros/poodle-caniche.png" alt="Poodle (Caniche)" loading="lazy" style="object-fit:contain; padding:10px;">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Francia / Alemania</span><span class="chip">Variable</span></div>
+              <h3>Poodle (Caniche)</h3>
+              <p><strong>Características:</strong> Pelaje rizado y apariencia elegante; viene en varios tamaños.</p>
+              <p><strong>Comportamiento:</strong> Muy inteligente, alerta y afectuoso.</p>
+              <p><strong>Cuidados:</strong> Cepillado regular, cortes de pelo y estimulación mental.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Es considerado una de las razas más inteligentes del mundo.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo">
+              <img src="recursos/imagenes/perros/bulldog-frances.png" alt="Bulldog Francés" loading="lazy">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Francia</span><span class="chip">Pequeño</span></div>
+              <h3>Bulldog Francés</h3>
+              <p><strong>Características:</strong> Compacto, orejas de "murciélago" y hocico corto.</p>
+              <p><strong>Comportamiento:</strong> Tranquilo, cariñoso y buen compañero de casa.</p>
+              <p><strong>Cuidados:</strong> Evitar el calor, paseos moderados y limpieza de pliegues.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Es famoso por sus ronquidos y su personalidad divertida.</div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <!-- Gatos -->
+      <div class="pet-group" id="panel-gatos" role="tabpanel" aria-labelledby="tab-gatos">
+        <div class="grid pet-grid">
+
+          <article class="pet-card">
+            <div class="pet-photo">
+              <img src="recursos/imagenes/gatos/siames.png" alt="Gato Siamés" loading="lazy">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Tailandia</span><span class="chip">Elegante</span></div>
+              <h3>Siamés</h3>
+              <p><strong>Características:</strong> Cuerpo esbelto, ojos azules y pelaje con puntos oscuros.</p>
+              <p><strong>Comportamiento:</strong> Muy vocal, sociable y apegado a su familia.</p>
+              <p><strong>Cuidados:</strong> Juego diario, compañía y cepillado ocasional.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> "Habla" con maullidos para comunicarse con las personas.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
+              <img src="recursos/imagenes/gatos/persa.png" alt="Gato Persa" loading="lazy" style="object-fit:contain; padding:10px;">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Persia / Irán</span><span class="chip">Pelo largo</span></div>
+              <h3>Persa</h3>
+              <p><strong>Características:</strong> Pelaje largo y abundante, cara plana y mirada dulce.</p>
+              <p><strong>Comportamiento:</strong> Calmado, tranquilo y hogareño.</p>
+              <p><strong>Cuidados:</strong> Cepillado diario, limpieza ocular y ambiente tranquilo.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Prefiere los ambientes relajados y las siestas largas.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo">
+              <img src="recursos/imagenes/gatos/maine-coon.png" alt="Gato Maine Coon" loading="lazy">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Estados Unidos</span><span class="chip">Gran tamaño</span></div>
+              <h3>Maine Coon</h3>
+              <p><strong>Características:</strong> Uno de los gatos más grandes, con pelaje tupido y orejas con mechones.</p>
+              <p><strong>Comportamiento:</strong> Amigable, juguetón y sociable.</p>
+              <p><strong>Cuidados:</strong> Cepillado regular, espacio para moverse y juegos.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Lo apodan el "gigante gentil" por su tamaño y buen carácter.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo">
+              <img src="recursos/imagenes/gatos/bengali.png" alt="Gato Bengalí" loading="lazy">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Estados Unidos</span><span class="chip">Activo</span></div>
+              <h3>Bengalí</h3>
+              <p><strong>Características:</strong> Pelaje con manchas o rosetas que recuerda a un felino salvaje.</p>
+              <p><strong>Comportamiento:</strong> Muy activo, curioso y atlético.</p>
+              <p><strong>Cuidados:</strong> Mucho juego, enriquecimiento y lugares para trepar.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> A muchos bengalíes les gusta el agua, algo poco común en gatos.</div>
+            </div>
+          </article>
+
+          <article class="pet-card">
+            <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
+              <img src="recursos/imagenes/gatos/british-shorthair.png" alt="Gato British Shorthair" loading="lazy" style="object-fit:contain; padding:10px;">
+            </div>
+            <div class="pet-body">
+              <div class="pet-meta"><span class="chip origin">Reino Unido</span><span class="chip">Robusto</span></div>
+              <h3>British Shorthair</h3>
+              <p><strong>Características:</strong> Cuerpo robusto, pelaje corto y denso, mejillas redondeadas.</p>
+              <p><strong>Comportamiento:</strong> Independiente, calmado y leal.</p>
+              <p><strong>Cuidados:</strong> Cepillado semanal, control de peso y juego moderado.</p>
+              <div class="pet-fact"><strong>Dato curioso:</strong> Su versión gris es muy popular y parece un peluche.</div>
+            </div>
+          </article>
+
+        </div>
+      </div>
+
+      <p class="pet-note">
+        <strong>Importante:</strong> cada animal tiene su propia personalidad y necesidades. Antes de adoptar, infórmate bien y
+        consulta con un adulto responsable y un veterinario.
+      </p>
+    </div>
+  </section>
+
+  <!-- ==================== EXPERIENCIA 3D ==================== -->
+  <section class="section" id="experiencia-3d">
+    <div class="container">
+      <div class="section-head">
+        <p class="pill">Experiencia 3D</p>
+        <h2>Explora nuestros modelos en 3D</h2>
+        <p>
+          Haz clic en el botón para cargar los dos modelos interactivos. Podrás girarlos, acercarlos y jugar con ellos.
+        </p>
+      </div>
+
+      <div class="viewer-launch">
+        <button class="btn btn-primary" id="showModelsBtn" aria-expanded="false" aria-controls="viewerStage">
+          <span aria-hidden="true">🧊</span> Ver modelos 3D
+        </button>
+        <span style="color:var(--muted); font-size:.95rem;">Se mostrarán los 4 modelos interactivos al mismo tiempo.</span>
+      </div>
+
+      <div class="viewer-stage" id="viewerStage">
+        <div class="grid viewer-grid">
+          <article class="viewer-card">
+            <div class="viewer-card-header">
+              <div>
+                <h3>🐶 Modelo 3D: Perro (Max)</h3>
+                <p>Modelo interactivo en Three.js.</p>
+              </div>
+              <span class="chip">Interactivo</span>
+            </div>
+            <iframe id="framePerro" class="model-frame" title="Modelo 3D de perro Max" loading="lazy" data-src="recursos/modelos3d/perro-3d.html"></iframe>
+            <div class="viewer-fallback">
+              Arrastra para girar, usa la rueda para acercar y prueba los botones dentro del modelo.
+            </div>
+          </article>
+
+          <article class="viewer-card">
+            <div class="viewer-card-header">
+              <div>
+                <h3>🐱 Modelo 3D: Gato</h3>
+                <p>Modelo interactivo en Three.js.</p>
+              </div>
+              <span class="chip">Interactivo</span>
+            </div>
+            <iframe id="frameGato" class="model-frame" title="Modelo 3D de gato realista" loading="lazy" data-src="recursos/modelos3d/gato-3d.html"></iframe>
+            <div class="viewer-fallback">
+              Arrastra para girar y usa la rueda para acercar. El gato también reacciona dentro de la escena.
+            </div>
+          </article>
+
+          <article class="viewer-card">
+            <div class="viewer-card-header">
+              <div>
+                <h3>🦜 Modelo 3D: Loro</h3>
+                <p>Modelo interactivo en Three.js.</p>
+              </div>
+              <span class="chip">Interactivo</span>
+            </div>
+            <iframe id="frameLoro" class="model-frame" title="Modelo 3D de loro" loading="lazy" data-src="recursos/modelos3d/loro-3d.html"></iframe>
+            <div class="viewer-fallback">
+              Arrastra para girar, usa la rueda para acercar y prueba los botones dentro del modelo.
+            </div>
+          </article>
+
+          <article class="viewer-card">
+            <div class="viewer-card-header">
+              <div>
+                <h3>🐹 Modelo 3D: Hámster</h3>
+                <p>Modelo interactivo en Three.js.</p>
+              </div>
+              <span class="chip">Interactivo</span>
+            </div>
+            <iframe id="frameHamster" class="model-frame" title="Modelo 3D de hámster" loading="lazy" data-src="recursos/modelos3d/hamster-3d.html"></iframe>
+            <div class="viewer-fallback">
+              Arrastra para girar, usa la rueda para acercar y prueba los botones dentro del modelo.
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="viewer-tips">
+        <div class="tip">
+          <div class="tip-icon">🖱️</div>
+          <h4>Girar</h4>
+          <p>Haz clic y arrastra dentro de cada modelo para verlo desde diferentes ángulos.</p>
+        </div>
+        <div class="tip">
+          <div class="tip-icon">🔍</div>
+          <h4>Acercar</h4>
+          <p>Usa la rueda del mouse o el gesto de pellizco en pantallas táctiles.</p>
+        </div>
+        <div class="tip">
+          <div class="tip-icon">✨</div>
+          <h4>Interactuar</h4>
+          <p>Cada modelo incluye animaciones y botones propios para explorar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== MUSEO DE MODELOS 3D ==================== -->
+  <section class="section alt" id="museo-3d">
+    <div class="container">
+      <div class="section-head">
+        <p class="pill">Museo 3D</p>
+        <h2>Museo de Modelos 3D</h2>
+        <p>Explora los modelos 3D creados por el equipo. Haz clic en un botón para ver cada modelo.</p>
+      </div>
+
+      <div class="museum-menu" aria-label="Modelos del museo 3D">
+        <button class="museum-btn active" data-museum-src="recursos/modelos3d/museo/robot-robi.html" data-museum-title="Robot Robi">🤖 Robot Robi</button>
+        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/perro-robot.html" data-museum-title="Perro Robot">🐶 Perro Robot</button>
+        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/eolia.html" data-museum-title="Eolia">🌬️ Eolia</button>
+        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/superheroe-3d.html" data-museum-title="Superhéroe 3D">🦸 Superhéroe</button>
+        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/robot-ayudante-3d.html" data-museum-title="Robot Ayudante">🛠️ Robot Ayudante</button>
+        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/aqua-bot.html" data-museum-title="Aqua-Bot">🌊 Aqua-Bot</button>
+        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/miko-gato-robot-3d.html" data-museum-title="Miko, el gato robot 3D">🐱 Miko (Gato Robot)</button>
+        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/robot-plateado-3d.html" data-museum-title="Robot plateado 3D">🤖 Robot Plateado</button>
+      </div>
+
+      <div class="viewer-card museum-viewer">
+        <div class="viewer-card-header">
+          <div>
+            <h3 id="museumModelTitle">🤖 Robot Robi</h3>
+            <p>Modelo interactivo. Arrastra para girar y usa la rueda para acercar (según el modelo).</p>
+          </div>
+          <span class="chip">Interactivo</span>
+        </div>
+        <iframe id="museumFrame" class="model-frame" title="Modelo 3D del museo" loading="lazy" src="recursos/modelos3d/museo/robot-robi.html"></iframe>
+        <div class="viewer-fallback">
+          Selecciona un modelo con los botones para mostrarlo aquí.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== COMEDERO ==================== -->
+  <section class="section" id="comedero">
+    <div class="container">
+      <div class="section-head">
+        <h2>Comedero inteligente</h2>
+        <p>Controla el comedero real desde aquí: mira la distancia del sensor, sirve croquetas o agua y activa el modo automático. Entra con el usuario del broker.</p>
+      </div>
+      <iframe title="Panel del comedero" loading="lazy" src="comedero/" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
+    </div>
+  </section>
+
+  <!-- ==================== VLOG ==================== -->
+  <section class="section alt" id="vlog">
+    <div class="container">
+      <div class="section-head">
+        <p class="pill">Vlog</p>
+        <h2>Vlog</h2>
+        <p>Momentos y recursos visuales de nuestro proyecto.</p>
+      </div>
+
+      <div class="vlog-menu" aria-label="Secciones del vlog">
+        <button type="button" class="vlog-menu-btn active" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-que-es-ia').classList.add('active');">🧠 ¿Qué es la IA?</button>
+        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-tipos-ia').classList.add('active');">🧩 Tipos de IA</button>
+        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-automatizacion').classList.add('active');">⚙️ Automatización</button>
+        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-ia-vs-auto').classList.add('active');">⚖️ IA vs Automatización</button>
+        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-prompt').classList.add('active');">💬 Prompt</button>
+        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-chatbot').classList.add('active');">🤖 Chatbot</button>
+        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-chatbot-agentes').classList.add('active');">🆚 Chatbot vs Agentes de IA</button>
+        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-alucinacion').classList.add('active');">🌀 Alucinación de IA</button>
+      </div>
+
+      <div class="vlog-panel active" id="vlog-que-es-ia">
+        <div class="vlog-block">
+          <h3>🧠 ¿Qué es la IA?</h3>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_5ed66d42a19feea1.jpeg" alt="¿Qué es la IA? 1" loading="lazy"><figcaption>¿Qué es la IA? (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_474e801ae4f726fb.jpeg" alt="¿Qué es la IA? 2" loading="lazy"><figcaption>¿Qué es la IA? (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_791d044f0b6c929e.jpeg" alt="¿Qué es la IA? 3" loading="lazy"><figcaption>¿Qué es la IA? (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_a2549a6994e75bc1.jpeg" alt="¿Qué es la IA? 4" loading="lazy"><figcaption>¿Qué es la IA? (4)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_fdac0239bc5f499c (1).jpeg" alt="¿Qué es la IA? 5" loading="lazy"><figcaption>¿Qué es la IA? (5)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_fdac0239bc5f499c (2).jpeg" alt="¿Qué es la IA? 6" loading="lazy"><figcaption>¿Qué es la IA? (6)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="vlog-panel" id="vlog-tipos-ia">
+        <div class="vlog-block">
+          <h3>🧩 Tipos de IA</h3>
+          <p>Generativa, visión artificial, asistente virtual y machine learning.</p>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_04d63b46b285ae98.jpeg" alt="Tipos de IA 1" loading="lazy"><figcaption>Tipos de IA (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_7f4e7c533b5703e3.jpeg" alt="Tipos de IA 2" loading="lazy"><figcaption>Tipos de IA (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_69d65e60c5338160.jpeg" alt="Tipos de IA 3" loading="lazy"><figcaption>Tipos de IA (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_98da180bf999eeb1.jpeg" alt="Tipos de IA 4" loading="lazy"><figcaption>Tipos de IA (4)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_ee8c8dc6fca2f4b8.jpeg" alt="Tipos de IA 5" loading="lazy"><figcaption>Tipos de IA (5)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="vlog-panel" id="vlog-automatizacion">
+        <div class="vlog-block">
+          <h3>⚙️ Automatización</h3>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/1.jpeg" alt="Automatización 1" loading="lazy"><figcaption>Automatización (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/2.jpeg" alt="Automatización 2" loading="lazy"><figcaption>Automatización (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/3.jpeg" alt="Automatización 3" loading="lazy"><figcaption>Automatización (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/4.jpeg" alt="Automatización 4" loading="lazy"><figcaption>Automatización (4)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/5.jpeg" alt="Automatización 5" loading="lazy"><figcaption>Automatización (5)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/6.jpeg" alt="Automatización 6" loading="lazy"><figcaption>Automatización (6)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="vlog-panel" id="vlog-ia-vs-auto">
+        <div class="vlog-block">
+          <h3>⚖️ IA vs Automatización</h3>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/ia-vs-automatizacion/Gemini_Generated_Image_0026eed4ea146bf0.jpeg" alt="IA vs Automatización 1" loading="lazy"><figcaption>IA vs Automatización (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/ia-vs-automatizacion/Gemini_Generated_Image_49addfd0b2975d8a.jpeg" alt="IA vs Automatización 2" loading="lazy"><figcaption>IA vs Automatización (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/ia-vs-automatizacion/Gemini_Generated_Image_381e1daa1309a51f.jpeg" alt="IA vs Automatización 3" loading="lazy"><figcaption>IA vs Automatización (3)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="vlog-panel" id="vlog-prompt">
+        <div class="vlog-block">
+          <h3>💬 Prompt</h3>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/prompt/Gemini_Generated_Image_0d155096d08fb8b3.jpeg" alt="Prompt 1" loading="lazy"><figcaption>Prompt (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/prompt/Gemini_Generated_Image_9af5b47722926608.jpeg" alt="Prompt 2" loading="lazy"><figcaption>Prompt (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/prompt/Gemini_Generated_Image_9d4bbd14d157cc48.jpeg" alt="Prompt 3" loading="lazy"><figcaption>Prompt (3)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="vlog-panel" id="vlog-chatbot">
+        <div class="vlog-block">
+          <h3>🤖 Chatbot</h3>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot/Gemini_Generated_Image_2221ac8ce2efbbdd.jpeg" alt="Chatbot 1" loading="lazy"><figcaption>Chatbot (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot/Gemini_Generated_Image_45887ab90c8b2d39.jpeg" alt="Chatbot 2" loading="lazy"><figcaption>Chatbot (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot/Gemini_Generated_Image_b0b1ae641d58b26d.jpeg" alt="Chatbot 3" loading="lazy"><figcaption>Chatbot (3)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="vlog-panel" id="vlog-chatbot-agentes">
+        <div class="vlog-block">
+          <h3>🆚 Chatbot vs Agentes de IA</h3>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot-vs-agentes-ia/1.png" alt="Chatbot vs Agentes de IA 1" loading="lazy"><figcaption>Chatbot vs Agentes de IA (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot-vs-agentes-ia/2.png" alt="Chatbot vs Agentes de IA 2" loading="lazy"><figcaption>Chatbot vs Agentes de IA (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot-vs-agentes-ia/3.png" alt="Chatbot vs Agentes de IA 3" loading="lazy"><figcaption>Chatbot vs Agentes de IA (3)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+
+      <div class="vlog-panel" id="vlog-alucinacion">
+        <div class="vlog-block">
+          <h3>🌀 Alucinación de IA</h3>
+          <div class="vlog-grid">
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/alucinacion-ia/1.png" alt="Alucinación de IA 1" loading="lazy"><figcaption>Alucinación de IA (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/alucinacion-ia/2.png" alt="Alucinación de IA 2" loading="lazy"><figcaption>Alucinación de IA (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/alucinacion-ia/3.png" alt="Alucinación de IA 3" loading="lazy"><figcaption>Alucinación de IA (3)</figcaption></figure>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="section" id="creditos">
+    <div class="container">
+      <div class="section-head">
+        <p class="pill">Créditos</p>
+        <h2>Quiénes hicimos IA LAB</h2>
+        <p>
+          Este proyecto fue construido en equipo. Aquí reconocemos el trabajo de cada grupo y las herramientas utilizadas.
+        </p>
+      </div>
+
+      <div class="grid credits-grid">
+        <div class="credit-card">
+          <h3>Equipos y responsabilidades</h3>
+          <ul class="team-list">
+            <li>
+              <span class="team-badge badge-claude">Equipo Claude</span>
+              <strong>Integrantes</strong>
+              <span><strong>Asistentes 3D:</strong> Robot: Nicolas Galindo, Gato 3D: Joseph Cordero</span><br>
+              <span><strong>Perro 3D:</strong> Nicolas Galindo, Sergio Favera</span><br>
+              <span><strong>Gato 3D:</strong> Samuel Gonzales, Alejandro Gonzales</span><br>
+              <span><strong>Loro 3D:</strong> Aron Patiño</span><br>
+              <span><strong>Pez 3D:</strong> Vhalery Santos</span><br>
+              <span><strong>Hamster 3D:</strong> Samuel Gonzales, Alejandro Cristancho, Santiago Gonzales</span><br>
+              <span><strong>Museo 3D:</strong> Samara Guevara, Ethan Felipe, Sofia Lopez, Aron Patiño, Nicolas Matias, Juan David Martinez</span>
+            </li>
+            <li>
+              <span class="team-badge badge-gemini">Equipo Gemini y ChatGPT</span>
+              <strong>Integrantes</strong>
+              <span><strong>Imágenes de razas de perros y gatos:</strong> Nicolas Matias, Santiago Gonzales, Juan David Martinez, Samara Guevara, Joseph Cordero</span>
+            </li>
+            <li>
+              <span class="team-badge badge-all">Todos los equipos</span>
+              <strong>Academia IA (responsabilidad compartida)</strong>
+              <span>Los 10 temas se repartieron entre estudiantes (individual o en parejas) para crear las fichas de Academia IA.</span>
+              <p class="placeholder-note">Responsables de coordinación, investigación, diseño, redacción, verificación e integración: [completar].</p>
+            </li>
+          </ul>
+        </div>
+
+        <div class="credits-meta">
+          <div class="credit-card meta-block">
+            <h4>Herramientas utilizadas</h4>
+            <ul>
+              <li>Computadores y navegador web</li>
+              <li>Herramientas de IA autorizadas (Claude, Gemini, ChatGPT)</li>
+              <li>Teachable Machine</li>
+              <li>Imágenes y modelos 3D (.glb)</li>
+</ul>
+          </div>
+
+          <div class="credit-card meta-block">
+            <h4>Uso responsable de la IA</h4>
+            <ul>
+              <li>Usamos la IA como apoyo, no como reemplazo de nuestro aprendizaje.</li>
+              <li>Revisamos y explicamos los contenidos con nuestras propias palabras.</li>
+              <li>No compartimos datos personales, contraseñas ni fotografías privadas.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="footer-brand">IA <span>LAB</span></div>
+        <p>Proyecto colaborativo · Exposición digital educativa</p>
+        <p style="margin-top:8px; font-size:.85rem;">Hecho con curiosidad, trabajo en equipo y aprendizaje responsable.</p>
+      </div>
+      <div class="footer-motto">
+        "¡La tecnología se aprende creando!"
+        <small>IA LAB © 2026</small>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== ASISTENTES 3D ==================== -->
+  <div class="assistant-widget left" id="assistantWidgetLeft" aria-live="polite">
+    <div class="assistant-figure" id="assistantFigureLeft" title="Gatito asistente">
+      <iframe id="assistantFrameLeft" src="recursos/modelos3d/gatito-asistente-v2.html" title="Asistente 3D Gatito" loading="lazy"></iframe>
+    </div>
+  </div>
+  <button class="assistant-reopen left" id="assistantReopenLeft" type="button" aria-label="Mostrar asistente gatito"><span aria-hidden="true">🐱</span> Mostrar gatito</button>
+
+  <div class="assistant-widget" id="assistantWidget" aria-live="polite">
+    <div class="assistant-bubble" id="assistantBubble">
+      <span class="label">Dato curioso</span>
+      <p id="assistantFact">Hola, soy Chad. Haz clic en "Otro dato" para conocer curiosidades sobre IA y mascotas.</p>
+      <div class="bubble-actions">
+        <button class="assistant-mini-btn" id="assistantNext" type="button">Otro dato</button>
+        <button class="assistant-close" id="assistantClose" type="button" aria-label="Ocultar asistente">✕</button>
+      </div>
+    </div>
+    <div class="assistant-figure" id="assistantFigure" title="Haz clic para ver otro dato curioso">
+      <iframe id="assistantFrame" src="recursos/modelos3d/asistente-3d.html" title="Asistente 3D Chad" loading="lazy"></iframe>
+    </div>
+  </div>
+  <button class="assistant-reopen" id="assistantReopen" type="button" aria-label="Mostrar asistente"><span aria-hidden="true">🤖</span> Mostrar asistente</button>
+  <!-- ==================== SCRIPTS ==================== -->
+  <script>
+    // Menú móvil
+    const toggle = document.getElementById('menuToggle');
+    const navLinks = document.getElementById('navLinks');
+    toggle.addEventListener('click', () => {
+      const open = navLinks.classList.toggle('open');
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    });
+    // Cerrar menú al hacer clic en un enlace (móvil)
+    navLinks.querySelectorAll('a').forEach(a => {
+      a.addEventListener('click', () => {
+        navLinks.classList.remove('open');
+        toggle.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    // Tabs de PetWorld (Perros / Gatos)
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    const panels = document.querySelectorAll('.pet-group');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.target;
+        tabButtons.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
+        panels.forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        btn.setAttribute('aria-selected', 'true');
+        document.getElementById(target).classList.add('active');
+      });
+    });
+
+
+    // Museo 3D: botones para cambiar el modelo mostrado
+    const museumButtons = document.querySelectorAll('.museum-btn');
+    const museumFrame = document.getElementById('museumFrame');
+    const museumTitle = document.getElementById('museumModelTitle');
+    museumButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const src = btn.dataset.museumSrc;
+        const title = btn.dataset.museumTitle || 'Modelo 3D';
+        museumButtons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        if (museumTitle) museumTitle.textContent = btn.textContent.trim();
+        if (museumFrame && src) museumFrame.src = src;
+        // En móviles ayuda a mantener visible el visor al cambiar
+        if (museumFrame) museumFrame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+    });
+
+    // Mostrar modelos 3D al hacer clic (carga los iframes al entrar)
+    const showModelsBtn = document.getElementById('showModelsBtn');
+    const viewerStage = document.getElementById('viewerStage');
+    const modelFrames = [
+      document.getElementById('framePerro'),
+      document.getElementById('frameGato'),
+      document.getElementById('frameLoro'),
+      document.getElementById('frameHamster')
+    ];
+    if (showModelsBtn && viewerStage) {
+      showModelsBtn.addEventListener('click', () => {
+        const willShow = !viewerStage.classList.contains('show');
+        viewerStage.classList.toggle('show', willShow);
+        showModelsBtn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
+        showModelsBtn.innerHTML = willShow
+          ? '<span aria-hidden="true">🧊</span> Ocultar modelos 3D'
+          : '<span aria-hidden="true">🧊</span> Ver modelos 3D';
+        if (willShow) {
+          modelFrames.forEach(frame => {
+            if (frame && !frame.src) frame.src = frame.dataset.src;
+          });
+          // Scroll suave para que se vean los modelos al abrir
+          setTimeout(() => viewerStage.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
+        }
+      });
+    }
+
+    // Asistente 3D (derecha): datos curiosos flotantes
+    const assistantFacts = [
+      'Los Golden Retriever fueron criados para recuperar presas en agua, por eso muchos aman nadar.',
+      'El olfato de un Beagle es tan potente que se usa en tareas de detección y rastreo.',
+      'Los gatos siameses son famosos por “conversar” con maullidos para comunicarse con las personas.',
+      'El Maine Coon es uno de los gatos domésticos más grandes y suele tener un carácter muy amigable.',
+      'La IA aprende con datos y ejemplos: por eso necesita información de buena calidad para responder mejor.',
+      'Un buen prompt es claro: dice el contexto, la tarea y el formato de respuesta que esperas.',
+      'La IA puede equivocarse con mucha seguridad; por eso siempre conviene verificar con otras fuentes.',
+      'Los perros Labrador suelen ser grandes compañeros de asistencia por su temperamento y capacidad de aprendizaje.'
+    ];
+
+    (function setupRightAssistant() {
+      const factEl = document.getElementById('assistantFact');
+      const nextBtn = document.getElementById('assistantNext');
+      const figure = document.getElementById('assistantFigure');
+      const widget = document.getElementById('assistantWidget');
+      const closeBtn = document.getElementById('assistantClose');
+      const reopenBtn = document.getElementById('assistantReopen');
+      const bubble = document.getElementById('assistantBubble');
+      if (!factEl || !widget) return;
+
+      let factIndex = -1;
+      let timer = null;
+      const INTERVAL = 10000;
+
+      function showFact(randomize = true) {
+        if (assistantFacts.length === 0) return;
+        if (randomize) {
+          let next = Math.floor(Math.random() * assistantFacts.length);
+          if (assistantFacts.length > 1 && next === factIndex) next = (next + 1) % assistantFacts.length;
+          factIndex = next;
+        } else {
+          factIndex = (factIndex + 1) % assistantFacts.length;
+        }
+        factEl.textContent = assistantFacts[factIndex];
+        if (bubble) { bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = ''; }
+      }
+
+      function startFacts() {
+        if (timer) clearInterval(timer);
+        timer = setInterval(() => {
+          if (widget.style.display === 'none') return;
+          showFact(false);
+        }, INTERVAL);
+      }
+
+      function restartFacts() {
+        showFact(true);
+        startFacts();
+      }
+
+      if (nextBtn) nextBtn.addEventListener('click', restartFacts);
+      if (figure) figure.addEventListener('click', restartFacts);
+      if (closeBtn && reopenBtn) {
+        closeBtn.addEventListener('click', () => {
+          widget.style.display = 'none';
+          reopenBtn.classList.add('show');
+          if (timer) { clearInterval(timer); timer = null; }
+        });
+        reopenBtn.addEventListener('click', () => {
+          widget.style.display = 'flex';
+          reopenBtn.classList.remove('show');
+          restartFacts();
+        });
+      }
+
+      setTimeout(() => { showFact(true); startFacts(); }, 1200);
+    })();
+
+    // Asistente gatito (izquierda): solo mostrar/ocultar (sin datos curiosos)
+    (function setupLeftAssistant() {
+      const widget = document.getElementById('assistantWidgetLeft');
+      const reopenBtn = document.getElementById('assistantReopenLeft');
+      if (!widget || !reopenBtn) return;
+      // Se muestra por defecto; botón de reapertura por si el usuario lo oculta desde dentro del iframe no aplica.
+      // Dejamos un acceso rápido para ocultarlo/mostrarlo con doble clic en el área del widget.
+      widget.addEventListener('dblclick', () => {
+        widget.style.display = 'none';
+        reopenBtn.classList.add('show');
+      });
+      reopenBtn.addEventListener('click', () => {
+        widget.style.display = 'flex';
+        reopenBtn.classList.remove('show');
+      });
+    })();
+
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,741 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Robi, el robot de cachucha roja</title>
+<meta name="claude:search" content="Robot 3D interactivo en español con cachucha roja. Con botones se transforma en carro, expresa sentimientos, vuela, habla, rompe el piso de un golpe y duerme, junto a su hermana robot y un perrito robot. Puede ser youtuber, tiene un cuarto gamer, sigue el puntero del mouse y se puede girar la vista arrastrando.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700&display=swap">
+<style>
+/* escena arriba, tablero de control abajo; un solo tema */
+:root{--cielo:#bfe3f2;--tablero:#17263a;--boton:#263b57;--texto:#f2f7fb;--rojo:#e02b2b;--cian:#35d9f5}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--tablero);color:var(--texto);font:500 15px Nunito,system-ui,sans-serif}
+#escena{flex:1;min-height:260px;position:relative;overflow:hidden;background:linear-gradient(var(--cielo),#eef6f9);touch-action:none;cursor:grab}
+#escena canvas{display:block;position:absolute;inset:0}
+h1{position:absolute;top:10px;left:16px;margin:0;font:800 28px 'Baloo 2',system-ui,sans-serif;color:var(--tablero);pointer-events:none}
+#estado{position:absolute;top:50px;left:16px;color:var(--tablero);font-weight:700;pointer-events:none}
+#globo{position:absolute;left:50%;top:78px;transform:translateX(-50%);width:max-content;max-width:min(80%,360px);background:#fff;color:var(--tablero);padding:10px 16px;border-radius:18px;border:3px solid var(--tablero);font-weight:700;text-align:center;pointer-events:none}
+#aviso{color:var(--tablero);position:absolute;bottom:6px;width:100%;text-align:center;font-size:12px;opacity:.7;pointer-events:none}
+#tablero{padding-block:10px 12px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:8px;max-height:55%;overflow-y:auto}
+.fila{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+button{font:700 14px Nunito,system-ui,sans-serif;color:var(--texto);background:var(--boton);border:2px solid transparent;border-radius:12px;padding:8px 13px;cursor:pointer}
+button:hover{border-color:var(--cian)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--cian);outline-offset:1px}
+button[aria-pressed="true"]{background:var(--cian);color:var(--tablero)}
+#golpe{background:var(--rojo)}
+#frase{flex:1;min-width:0;max-width:420px;font:500 14px Nunito,system-ui,sans-serif;padding:8px 12px;border-radius:12px;border:2px solid var(--boton);background:#fff;color:var(--tablero)}
+#escena.gamer{background:linear-gradient(#120a2b,#2a1550)}
+#escena.gamer h1,#escena.gamer #estado,#escena.gamer #aviso{color:#f2f7fb}
+#vivo{position:absolute;top:10px;right:16px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;background:#17263ae0;color:#fff;padding:8px 12px;border-radius:12px;font-size:13px;font-variant-numeric:tabular-nums;pointer-events:none}
+#vivo b{color:#ff5a5a}
+#chat{position:absolute;left:16px;bottom:26px;max-width:55%;background:#17263ac0;color:#fff;padding:8px 12px;border-radius:12px;font-size:12px;pointer-events:none}
+</style>
+
+<div id="escena">
+  <h1>Robi</h1>
+  <div id="estado" aria-live="polite">Me siento feliz</div>
+  <div id="globo" hidden></div>
+  <div id="vivo" hidden><b>● EN VIVO</b><span id="cifras"></span></div>
+  <div id="chat" hidden></div>
+  <div id="aviso">Robi sigue tu mouse · arrastra para girar la vista · rueda para acercar</div>
+</div>
+<div id="tablero">
+  <div class="fila" aria-label="Acciones">
+    <button id="volar" aria-pressed="false">🚀 Volar</button>
+    <button id="transformar" aria-pressed="false">🚗 Transformar</button>
+    <button id="golpe">👊 Romper el piso</button>
+    <button id="dormir" aria-pressed="false">😴 Dormir</button>
+    <button id="mascota">🐶 Jugar con Chispa</button>
+    <button id="hermana">👧 Llamar a Lulú</button>
+    <button id="seguir" aria-pressed="true">🖱️ Seguir el mouse</button>
+    <button id="cuarto" aria-pressed="false">🕹️ Cuarto gamer</button>
+    <button id="jugar" aria-pressed="false">🎮 Jugar videojuego</button>
+    <button id="youtuber" aria-pressed="false">🎥 Modo youtuber</button>
+    <button id="like">👍 Dar like</button>
+    <button id="reparar">🧱 Reparar piso</button>
+  </div>
+  <div class="fila" aria-label="Sentimientos">
+    <button data-emo="feliz" aria-pressed="true">😊 Feliz</button>
+    <button data-emo="triste" aria-pressed="false">😢 Triste</button>
+    <button data-emo="enojado" aria-pressed="false">😠 Enojado</button>
+    <button data-emo="sorprendido" aria-pressed="false">😲 Sorprendido</button>
+    <button data-emo="enamorado" aria-pressed="false">😍 Enamorado</button>
+  </div>
+  <form class="fila" id="formHablar">
+    <input id="frase" maxlength="160" placeholder="Escribe lo que quieres que diga" aria-label="Frase para el robot">
+    <button type="submit">💬 Hablar</button>
+  </form>
+</div>
+
+<script src="../three.min.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const escena=$('#escena');
+if(!window.THREE){escena.insertAdjacentHTML('beforeend','<p style="position:absolute;top:120px;left:16px;right:16px;color:#17263a">No se pudo cargar el motor 3D. Revisa tu conexión a internet y recarga la página.</p>');throw new Error('sin three');}
+const T=THREE, PI=Math.PI;
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=T.PCFSoftShadowMap;
+escena.prepend(renderer.domElement);
+const scene=new T.Scene();
+const camera=new T.PerspectiveCamera(38,1,.1,100);
+scene.add(new T.HemisphereLight(0xffffff,0x6b7f95,.8));
+const sol=new T.DirectionalLight(0xffffff,.65);
+sol.position.set(4,10,7); sol.castShadow=true; sol.shadow.mapSize.set(1024,1024);
+Object.assign(sol.shadow.camera,{left:-8,right:8,top:10,bottom:-8}); scene.add(sol);
+
+const mat=(c,o={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:.35,metalness:.15},o));
+const blanco=mat(0xf1f4f7,{roughness:.22}), oscuro=mat(0x222b35,{metalness:.6}), rojo=mat(0xd81f26,{roughness:.6,metalness:0,side:T.DoubleSide});
+const azul=mat(0x35d9f5,{emissive:0x1593b5,emissiveIntensity:.8});
+function malla(geo,m,padre,x=0,y=0,z=0){const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;padre.add(o);return o;}
+const esfera=(r,m,p,x,y,z)=>malla(new T.SphereGeometry(r,40,28),m,p,x,y,z);
+const cil=(a,b,h,m,p,x,y,z)=>malla(new T.CylinderGeometry(a,b,h,32),m,p,x,y,z);
+const aro=(r,t,m,p,x,y,z)=>malla(new T.TorusGeometry(r,t,12,48),m,p,x,y,z);
+const grupo=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;};
+
+/* ---------- robot ---------- */
+const robot=grupo(scene), cuerpo=grupo(robot);
+// torso y cadera
+const torso=grupo(cuerpo,0,2.05,0);
+esfera(.82,blanco,torso,0,0,0).scale.set(1,.98,.82);
+aro(.812,.025,oscuro,torso,0,-.12,0).rotation.x=PI/2;
+torso.children[1].scale.set(1,.83,1);
+esfera(.12,azul,torso,0,-.42,.63).scale.z=.4;
+aro(.15,.035,oscuro,torso,0,-.42,.66);
+cil(.42,.5,.3,oscuro,torso,0,-.78,0);
+cil(.25,.3,.3,oscuro,torso,0,.82,0);
+
+// cabeza
+const cabeza=grupo(cuerpo,0,3.9,0), craneo=grupo(cabeza);
+craneo.scale.set(1.08,.94,1);
+esfera(1.2,blanco,craneo,0,0,0);
+const lienzo=document.createElement('canvas'); lienzo.width=512; lienzo.height=360;
+const g2=lienzo.getContext('2d');
+const texCara=new T.CanvasTexture(lienzo);
+const cara=new T.Mesh(new T.SphereGeometry(1.212,48,32,PI/2-1.05,2.1,PI*.29,PI*.45),
+  new T.MeshBasicMaterial({map:texCara,transparent:true}));
+craneo.add(cara);
+for(const s of [-1,1]){
+  const oreja=grupo(craneo,s*1.19,-.05,0); oreja.rotation.z=PI/2;
+  cil(.46,.46,.22,blanco,oreja,0,0,0); cil(.34,.34,.26,oscuro,oreja,0,0,0);
+  aro(.24,.035,azul,oreja,0,s*-.14,0).rotation.x=PI/2;
+}
+// cachucha roja
+const gorra=grupo(craneo);
+malla(new T.SphereGeometry(1.27,48,20,0,PI*2,0,PI*.285),rojo,gorra);
+const Rg=1.27*Math.sin(PI*.285), yg=1.27*Math.cos(PI*.285);
+aro(Rg,.04,rojo,gorra,0,yg,0).rotation.x=PI/2;
+const visera=new T.Shape();
+visera.absarc(0,0,Rg,PI*.2,PI*.8,false);
+visera.bezierCurveTo(-.95,1.95,.95,1.95,Rg*Math.cos(PI*.2),Rg*Math.sin(PI*.2));
+const gv=new T.ExtrudeGeometry(visera,{depth:.06,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,curveSegments:32});
+gv.rotateX(PI/2);
+malla(gv,rojo,gorra,0,yg+.05,0).rotation.x=-.1;
+esfera(.11,rojo,gorra,0,1.28,0).scale.y=.6;
+esfera(.17,blanco,gorra,0,1.06,.71).scale.set(1,1,.3);
+gorra.children[gorra.children.length-1].rotation.x=-.97;
+
+// brazos
+function brazo(s){
+  const hombro=grupo(cuerpo,s*.86,2.42,0);
+  esfera(.27,blanco,hombro,0,0,0); aro(.2,.045,azul,hombro,s*.19,0,0).rotation.y=PI/2;
+  cil(.13,.13,.55,oscuro,hombro,0,-.36,0);
+  const codo=grupo(hombro,0,-.66,0);
+  esfera(.16,oscuro,codo,0,0,0);
+  cil(.19,.24,.52,blanco,codo,0,-.34,0);
+  const mano=grupo(codo,0,-.7,0);
+  esfera(.17,oscuro,mano,0,0,0);
+  const dedos=[];
+  for(let i=0;i<3;i++){const d=grupo(mano,(i-1)*.1,-.1,.03);cil(.045,.035,.24,oscuro,d,0,-.12,0);esfera(.045,oscuro,d,0,-.24,0);dedos.push(d);}
+  const pulgar=grupo(mano,-s*.15,-.02,.05); cil(.05,.04,.18,oscuro,pulgar,0,-.09,0); pulgar.rotation.z=-s*.7;
+  return {hombro,codo,mano,dedos,s};
+}
+const brazoD=brazo(-1), brazoI=brazo(1);
+
+// piernas
+const llamas=[];
+function pierna(s){
+  const p=grupo(cuerpo,s*.43,1.32,0);
+  esfera(.22,oscuro,p,0,0,0);
+  cil(.15,.15,.35,oscuro,p,0,-.22,0);
+  esfera(.2,oscuro,p,0,-.42,0); aro(.15,.04,azul,p,0,-.42,.15);
+  cil(.27,.35,.62,blanco,p,0,-.78,0);
+  esfera(.4,blanco,p,0,-1.11,.1).scale.set(1,.52,1.3);
+  cil(.38,.4,.08,oscuro,p,0,-1.27,.1).scale.z=1.25;
+  const f=grupo(p,0,-1.32,.05);
+  for(const [r,h,c] of [[.26,1.1,0xff7a18],[.14,.75,0xfff2a0]]){
+    const geo=new T.ConeGeometry(r,h,20); geo.rotateX(PI); geo.translate(0,-h/2,0);
+    f.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:c,transparent:true,opacity:.85})));
+  }
+  f.visible=false; llamas.push(f);
+  return p;
+}
+const piernaD=pierna(-1), piernaI=pierna(1);
+
+/* ---------- modo carro ---------- */
+const carro=grupo(robot), piezas=[], ruedas=[];
+function pieza(x,y,z,orden){const g=grupo(carro,x,y,z);piezas.push({g,x,y,z,orden});return g;}
+function perfil(pts,ancho,m,p){
+  const f=new T.Shape(); f.moveTo(...pts[0]);
+  for(const q of pts.slice(1))q.length===4?f.quadraticCurveTo(...q):f.lineTo(...q);
+  const g=new T.ExtrudeGeometry(f,{depth:ancho,bevelEnabled:true,bevelSize:.08,bevelThickness:.1,bevelSegments:4});
+  g.translate(0,0,-ancho/2); g.rotateY(-PI/2); return malla(g,m,p);
+}
+// puntos [largo, alto]; con 4 números es una curva
+perfil([[-1.8,.6],[1.75,.6],[2.05,.65,2,1.05],[1.9,1.35,1.2,1.4],[-1.7,1.45],[-2,1.4,-1.95,.95],[-1.95,.6,-1.8,.6]],1.9,blanco,pieza(0,0,0,0));
+perfil([[-1.35,1.45],[1.05,1.42],[.48,2.35],[-.2,2.65,-.95,2.3],[-1.35,1.45]],1.55,blanco,pieza(0,0,0,.15));
+const pantalla=new T.Mesh(new T.PlaneGeometry(1.5,1.05),new T.MeshBasicMaterial({map:texCara,transparent:true}));
+pantalla.position.set(0,0,0); pantalla.rotation.x=-.54;
+pieza(0,1.93,.87,.3).add(pantalla);
+for(const s of [-1,1]){
+  const lado=pieza(s*1.06,0,0,.25);
+  malla(new T.BoxGeometry(.05,.55,.9),oscuro,lado,-s*.17,1.9,-.55);
+  malla(new T.BoxGeometry(.05,.09,3.4),azul,lado,0,1.05,0);
+  const faro=pieza(s*.68,1.05,2.02,.4);
+  esfera(.2,azul,faro,0,0,0).scale.z=.5; aro(.22,.045,oscuro,faro,0,0,.03);
+  malla(new T.BoxGeometry(.42,.18,.08),rojo,pieza(s*.68,1.1,-2.07,.4),0,0,0);
+  for(const z of [-1.25,1.25]){
+    const base=pieza(s*1.1,.55,z,.2), eje=grupo(base), giro=grupo(eje);
+    cil(.55,.55,.38,oscuro,giro,0,0,0).rotation.z=PI/2;
+    cil(.3,.3,.42,blanco,giro,0,0,0).rotation.z=PI/2;
+    for(let i=0;i<3;i++)malla(new T.BoxGeometry(.45,.5,.08),azul,giro,0,0,0).rotation.x=i*PI/3;
+    const f=grupo(eje,s*.22,0,0); f.rotation.z=s*PI/2; f.visible=false;
+    const geo=new T.ConeGeometry(.24,1,20); geo.rotateX(PI); geo.translate(0,-.5,0);
+    f.add(new T.Mesh(geo,new T.MeshBasicMaterial({color:0xff7a18,transparent:true,opacity:.85})));
+    ruedas.push({eje,giro,f,s});
+  }
+}
+malla(new T.BoxGeometry(1,.22,.08),oscuro,pieza(0,.85,2.08,.35),0,0,0);
+const gorraCarro=gorra.clone(); gorraCarro.scale.set(.75,.75,.75); gorraCarro.position.set(0,-.62*.75,0);
+pieza(0,2.66,-.3,.45).add(gorraCarro);
+carro.visible=false;
+
+function transformarPose(dt){
+  const meta=E.auto?1:0;
+  E.k+=Math.sign(meta-E.k)*Math.min(Math.abs(meta-E.k),dt/1.6);
+  const k=E.k, suave=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v);};
+  // 1) el robot se pliega
+  const p=suave(k/.55), r=Math.max(.01,1-p);
+  cabeza.position.y=3.9-1.85*p; cabeza.scale.setScalar(1-.7*p);
+  for(const b of [brazoD,brazoI]){b.hombro.position.x=b.s*.86*(1-p);b.hombro.scale.setScalar(r);}
+  for(const [q,s] of [[piernaD,-1],[piernaI,1]]){q.position.set(s*.43*(1-p),1.32+.7*p,0);q.scale.setScalar(r);}
+  torso.scale.setScalar(1-.5*p);
+  cuerpo.visible=k<.55;
+  // 2) las piezas del carro salen del centro y encajan
+  carro.visible=k>.4;
+  for(const z of piezas){
+    const a=suave((k-.4-z.orden*.3)/.45);
+    z.g.position.set(z.x*a,2+(z.y-2)*a,z.z*a); z.g.scale.setScalar(.15+.85*a); z.g.rotation.y=(1-a)*PI*2;
+  }
+  robot.rotation.y=suave(k)*(PI*2+.55);
+}
+
+/* ---------- Chispa, el perrito robot ---------- */
+const chispa=grupo(scene,-2.5,0,1.1);
+const naranja=mat(0xff9d2e,{roughness:.4});
+esfera(.42,naranja,chispa,0,.62,0).scale.set(.95,.85,1.3);
+const cabezaC=grupo(chispa,0,1.12,.48);
+esfera(.36,blanco,cabezaC,0,0,0);
+esfera(.18,blanco,cabezaC,0,-.09,.3).scale.set(1,.75,1);
+esfera(.065,oscuro,cabezaC,0,-.04,.48);
+const ojosC=[-1,1].map(l=>esfera(.065,oscuro,cabezaC,l*.14,.09,.32));
+for(const l of [-1,1]){const o=esfera(.15,naranja,cabezaC,l*.33,.1,0);o.scale.set(.5,1.5,.8);o.rotation.z=l*.45;}
+cil(.02,.02,.25,oscuro,cabezaC,0,.45,0); esfera(.07,azul,cabezaC,0,.6,0);
+for(const x of [-.22,.22])for(const z of [-.32,.32]){cil(.08,.07,.34,oscuro,chispa,x,.26,z);esfera(.11,blanco,chispa,x,.09,z+.03).scale.y=.8;}
+const cola=grupo(chispa,0,.82,-.48); cil(.04,.06,.42,oscuro,cola,0,.19,0); esfera(.09,azul,cola,0,.42,0);
+let juego=0;
+function animarChispa(dt){
+  juego=Math.max(0,juego-dt);
+  let x=-2.5,y=0,z=1.1,ry=.4;
+  if(juego>0){const a=(4-juego)*PI/2-1.15;x=Math.sin(a)*2.7;z=Math.cos(a)*2.7;ry=a+PI/2;y=Math.abs(Math.sin(t*9))*.5;}
+  if(E.vuela){y=2+Math.sin(t*3)*.25;}
+  if(E.duerme){y=-.18;ry=.9;}
+  if(E.golpe>=0){x=-3.6;z=-.6;y=E.golpe>.7&&E.golpe<1.5?Math.sin((E.golpe-.7)/.8*PI)*1.2:0;}
+  x+=robot.position.x;z+=robot.position.z;
+  hacia(chispa.position,'x',x,dt,6);hacia(chispa.position,'y',y,dt,8);hacia(chispa.position,'z',z,dt,6);
+  chispa.rotation.y=ry;
+  cola.rotation.z=E.duerme?1.2:Math.sin(t*(juego>0?20:E.emo==='triste'?2:9))*.6;
+  cabezaC.rotation.x=E.duerme||E.emo==='triste'?.4:0;
+  ojosC.forEach(o=>o.scale.y=E.duerme?.15:1);
+}
+
+/* ---------- Lulú, la hermana ---------- */
+const lulu=grupo(scene,2.8,0,.3);
+const rosa=mat(0xff6fae,{roughness:.45}), lila=mat(0xb79cff,{roughness:.4});
+esfera(.48,blanco,lulu,0,1.3,0).scale.set(1,1.05,.82);
+cil(.34,.72,.55,rosa,lulu,0,.98,0);
+esfera(.1,azul,lulu,0,1.4,.4).scale.z=.4;
+for(const l of [-1,1]){
+  cil(.1,.1,.55,oscuro,lulu,l*.22,.5,0); cil(.15,.19,.3,blanco,lulu,l*.22,.3,0);
+  esfera(.23,lila,lulu,l*.22,.12,.07).scale.set(1,.55,1.3);
+}
+const brazosL=[-1,1].map(l=>{const h=grupo(lulu,l*.5,1.5,0);esfera(.14,lila,h,0,0,0);cil(.07,.07,.5,oscuro,h,0,-.3,0);esfera(.14,blanco,h,0,-.6,0);h.userData.l=l;return h;});
+const cabezaL=grupo(lulu,0,2.45,0);
+esfera(.72,blanco,cabezaL,0,0,0);
+const lz=document.createElement('canvas');lz.width=256;lz.height=180;
+const g3=lz.getContext('2d'), texL=new T.CanvasTexture(lz);
+cabezaL.add(new T.Mesh(new T.SphereGeometry(.73,40,28,PI/2-1,2,PI*.3,PI*.44),new T.MeshBasicMaterial({map:texL,transparent:true})));
+for(const l of [-1,1]){
+  cil(.24,.24,.16,lila,cabezaL,l*.71,-.04,0).rotation.z=PI/2;
+  esfera(.24,lila,cabezaL,l*.78,-.36,-.05).scale.set(.8,1.3,.8);
+}
+const mono=grupo(cabezaL,.28,.72,.1); mono.rotation.z=-.3;
+for(const l of [-1,1]){const c=malla(new T.ConeGeometry(.2,.4,24),rosa,mono,l*.2,0,0);c.rotation.z=l*PI/2;c.scale.z=.6;}
+esfera(.1,rosa,mono,0,0,0);
+let visita=0, luluHabla=0;
+function animarLulu(dt){
+  visita=Math.max(0,visita-dt); luluHabla=Math.max(0,luluHabla-dt);
+  let x=E.auto?3.5:2.8,y=Math.abs(Math.sin(t*2.6+1))*.05,z=.3,ry=-.25;
+  if(visita>0&&!E.auto){x=1.9;z=.7;ry=-.6;}
+  if(E.vuela){y=1.7+Math.sin(t*2.5+1.5)*.2;}
+  if(E.duerme){y=-.25;}
+  if(E.golpe>=0){x=3.7;z=-.6;visita=0;y=E.golpe>.7&&E.golpe<1.5?Math.sin((E.golpe-.7)/.8*PI):0;}
+  x+=robot.position.x;z+=robot.position.z;
+  hacia(lulu.position,'x',x,dt,4);hacia(lulu.position,'y',y,dt,8);hacia(lulu.position,'z',z,dt,4);
+  hacia(lulu.rotation,'y',ry,dt,5);
+  cabezaL.rotation.x=E.duerme||E.emo==='triste'?.25:0;
+  cabezaL.rotation.z=E.duerme?-.2:Math.sin(t*1.3)*.08;
+  for(const b of brazosL){
+    const l=b.userData.l;
+    let a=l*(E.vuela?1.3:.35);
+    if(visita>0&&l>0)a=2.5+Math.sin(t*10)*.35; // saluda con la mano
+    hacia(b.rotation,'z',a,dt,12);
+  }
+  // cara
+  g3.clearRect(0,0,256,180);
+  g3.fillStyle='#10131c';g3.beginPath();g3.ellipse(128,90,124,86,0,0,PI*2);g3.fill();
+  g3.fillStyle=g3.strokeStyle='#ff9ccb';g3.lineWidth=7;g3.lineCap='round';
+  for(const l of [-1,1]){
+    const ex=128+l*52;
+    if(E.duerme||(t%4.3)<.13){g3.beginPath();g3.arc(ex,72,20,.15*PI,.85*PI);g3.stroke();}
+    else{g3.beginPath();g3.ellipse(ex,78,21,26,0,0,PI*2);g3.fill();
+      for(const d of [0,1]){g3.beginPath();g3.moveTo(ex+l*16,62+d*9);g3.lineTo(ex+l*34,48+d*16);g3.stroke();}}
+  }
+  g3.beginPath();
+  if(luluHabla>0){g3.ellipse(128,135,15,4+Math.abs(Math.sin(t*15))*12,0,0,PI*2);g3.fill();}
+  else if(E.emo==='triste'&&!E.duerme){g3.arc(128,150,20,1.2*PI,1.8*PI);g3.stroke();}
+  else{g3.arc(128,116,24,.2*PI,.8*PI);g3.stroke();}
+  texL.needsUpdate=true;
+}
+
+/* ---------- piso ---------- */
+const piso=grupo(scene), losas=[], escombros=[];
+const geoLosa=new T.BoxGeometry(.78,.3,.78);
+for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){
+  const x=i*.8,z=j*.8; if(Math.hypot(x,z)>5.7)continue;
+  const l=new T.Mesh(geoLosa,mat((i+j)&1?0x8fa3b8:0x9db0c3,{roughness:.8}));
+  l.position.set(x,-.15,z); l.receiveShadow=true; l.userData={x,z}; piso.add(l); losas.push(l);
+}
+const hueco=new T.Mesh(new T.CircleGeometry(1.7,11),new T.MeshBasicMaterial({color:0x140d0a,transparent:true}));
+hueco.rotation.x=-PI/2; hueco.visible=false; scene.add(hueco);
+const grietas=grupo(scene);
+const onda=new T.Mesh(new T.RingGeometry(.85,1,48),new T.MeshBasicMaterial({color:0xffffff,transparent:true,side:T.DoubleSide}));
+onda.rotation.x=-PI/2; onda.visible=false; scene.add(onda);
+
+function reparar(){
+  losas.forEach(l=>{l.position.set(l.userData.x,-.15,l.userData.z);l.rotation.set(0,0,0);l.visible=true;});
+  [...grietas.children].forEach(c=>{grietas.remove(c);c.geometry.dispose();});
+  escombros.splice(0).forEach(e=>scene.remove(e.m));
+  hueco.visible=false;
+}
+function romper(x,z){
+  reparar();
+  hueco.position.set(x,-.28,z); hueco.visible=true;
+  for(const l of losas){
+    const dx=l.userData.x-x, dz=l.userData.z-z, d=Math.hypot(dx,dz);
+    if(d<1.15)l.visible=false;
+    else if(d<2.7){const k=(2.7-d)/1.55; l.position.y=-.15+(Math.random()-.4)*.45*k; l.rotation.set((Math.random()-.5)*k,(Math.random()-.5)*.4*k,(Math.random()-.5)*k);}
+  }
+  for(let i=0;i<11;i++){
+    let a=i/11*PI*2+Math.random()*.4, r=1.3, px=x+Math.cos(a)*r, pz=z+Math.sin(a)*r;
+    for(let k=0;k<6;k++){
+      a+=(Math.random()-.5)*1.1; const nx=px+Math.cos(a)*.55, nz=pz+Math.sin(a)*.55;
+      if(Math.hypot(nx,nz)>5.6)break;
+      const t=new T.Mesh(new T.BoxGeometry(.6,.02,.11*(1-k/7)),new T.MeshBasicMaterial({color:0x1b130f}));
+      t.position.set((px+nx)/2,.09,(pz+nz)/2); t.rotation.y=-Math.atan2(nz-pz,nx-px); grietas.add(t); px=nx; pz=nz;
+    }
+  }
+  for(let i=0;i<45;i++){
+    const m=malla(new T.DodecahedronGeometry(.08+Math.random()*.2),mat(0x7d8fa3,{roughness:.9}),scene,x+(Math.random()-.5),.2,z+(Math.random()-.5));
+    const a=Math.random()*PI*2, v=1+Math.random()*4;
+    escombros.push({m,vx:Math.cos(a)*v,vz:Math.sin(a)*v,vy:3+Math.random()*6});
+  }
+}
+
+/* ---------- sonido ---------- */
+let ac;
+function tono(f1,f2,dur,tipo='sine',vol=.12){
+  try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume();
+    const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+    o.type=tipo;o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+    g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur);
+  }catch(e){}
+}
+
+/* ---------- estado y acciones ---------- */
+const E={emo:'feliz',auto:false,k:0,vuela:false,duerme:false,golpe:-1,impacto:false,habla:0,sacudida:0,alto:0};
+const frases={feliz:['¡Hola! Soy Robi. ¿Te gusta mi cachucha roja?','¡Qué buen día para volar!'],
+  triste:['Hoy me siento un poco triste. ¿Me acompañas?','Extraño recargar mis baterías contigo.'],
+  enojado:['¡Grrr! ¡Cuidado, que rompo el piso!','¡Alguien tocó mi cachucha!'],
+  sorprendido:['¡Guau! ¡No me lo esperaba!','¿En serio? ¡Increíble!'],
+  enamorado:['¡Te quiero mucho!','Mi corazón de metal hace bip, bip.']};
+function pintarEstado(){
+  $('#estado').textContent=E.duerme?'Estoy durmiendo':E.golpe>=0?'¡Superpoder activado!':(E.auto?'Modo carro · ':'')+(E.vuela?'Volando · ':'')+'Me siento '+E.emo;
+  $('#volar').setAttribute('aria-pressed',E.vuela);$('#transformar').setAttribute('aria-pressed',E.auto);
+  $('#transformar').textContent=E.auto?'🤖 Volver a robot':'🚗 Transformar';$('#dormir').setAttribute('aria-pressed',E.duerme);
+  $('#volar').textContent=E.vuela?'🛬 Aterrizar':'🚀 Volar';
+  $('#dormir').textContent=E.duerme?'⏰ Despertar':'😴 Dormir';
+  document.querySelectorAll('[data-emo]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.emo===E.emo));
+}
+let relojGlobo;
+function callar(){clearTimeout(relojGlobo);E.habla=0;$('#globo').hidden=true;try{speechSynthesis.cancel()}catch(e){}}
+function hablar(texto){
+  callar(); E.duerme=false; pintarEstado();
+  const gl=$('#globo'); gl.textContent=texto; gl.hidden=false;
+  E.habla=Math.max(1.6,texto.length*.07);
+  relojGlobo=setTimeout(()=>gl.hidden=true,E.habla*1000+1500);
+  try{
+    const u=new SpeechSynthesisUtterance(texto);
+    const v=speechSynthesis.getVoices().find(v=>/^es/i.test(v.lang));
+    u.lang=v?v.lang:'es-CO'; if(v)u.voice=v; u.pitch=1.5; u.rate=1.02;
+    u.onend=()=>E.habla=0; speechSynthesis.speak(u);
+  }catch(e){for(let i=0;i<8;i++)setTimeout(()=>tono(400+Math.random()*500,500,.09,'square',.05),i*130);}
+}
+$('#formHablar').addEventListener('submit',e=>{e.preventDefault();
+  const l=frases[E.emo]; hablar($('#frase').value.trim()||l[Math.random()*l.length|0]);});
+document.querySelectorAll('[data-emo]').forEach(b=>b.onclick=()=>{
+  E.emo=b.dataset.emo;E.duerme=false;pintarEstado();
+  const f={feliz:[500,900],triste:[500,200],enojado:[180,90],sorprendido:[300,1200],enamorado:[600,800]}[E.emo];
+  tono(f[0],f[1],.4,E.emo==='enojado'?'sawtooth':'sine'); hablar(frases[E.emo][0]);
+});
+$('#transformar').onclick=()=>{if(E.golpe>=0)return;E.duerme=false;E.auto=!E.auto;
+  tono(E.auto?120:900,E.auto?900:120,1.5,'sawtooth',.08);
+  for(let i=0;i<6;i++)setTimeout(()=>tono(220+i*60,90,.1,'square',.08),i*240);pintarEstado();};
+$('#mascota').onclick=()=>{if(E.golpe>=0)return;E.duerme=false;juego=4;pintarEstado();
+  [0,220].forEach(ms=>setTimeout(()=>tono(700,350,.14,'square',.1),ms));};
+$('#hermana').onclick=()=>{if(E.golpe>=0)return;E.duerme=false;
+  hablar('Lulú: ¡Hola, hermanito! Vine a jugar contigo y con Chispa.');
+  E.habla=0;visita=6;luluHabla=4;};
+$('#volar').onclick=()=>{E.duerme=false;E.vuela=!E.vuela;if(E.vuela)tono(100,700,1,'sawtooth',.07);pintarEstado();};
+$('#dormir').onclick=()=>{E.duerme=!E.duerme;if(E.duerme){E.vuela=false;E.golpe=-1;callar();tono(400,150,1);}pintarEstado();};
+$('#golpe').onclick=()=>{if(E.golpe>=0)return;callar();E.duerme=false;E.vuela=false;E.auto=false;E.golpe=0;E.impacto=false;tono(150,900,.6,'triangle');pintarEstado();};
+$('#reparar').onclick=()=>{reparar();tono(300,900,.3);};
+
+/* ---------- cara ---------- */
+function corazon(x,y,s){g2.beginPath();g2.moveTo(x,y+s*.9);g2.bezierCurveTo(x-s*1.6,y-s*.1,x-s*.7,y-s*1.2,x,y-s*.35);g2.bezierCurveTo(x+s*.7,y-s*1.2,x+s*1.6,y-s*.1,x,y+s*.9);g2.fill();}
+function dibujarCara(t){
+  g2.clearRect(0,0,512,360);
+  const fondo=g2.createLinearGradient(0,0,0,360); fondo.addColorStop(0,'#2a3544'); fondo.addColorStop(.45,'#05080d');
+  g2.fillStyle=fondo; g2.beginPath(); g2.ellipse(256,180,248,172,0,0,PI*2); g2.fill();
+  g2.lineWidth=10; g2.strokeStyle='#8d99a8'; g2.stroke();
+  const color={feliz:'#4ee6ff',triste:'#5c9dff',enojado:'#ff4d3d',sorprendido:'#ffe45c',enamorado:'#ff5fa8'}[E.emo];
+  g2.fillStyle=g2.strokeStyle=color; g2.shadowColor=color; g2.shadowBlur=24; g2.lineCap='round'; g2.lineWidth=14;
+  const parpadeo=(t%3.6)<.13;
+  for(const s of [-1,1]){
+    const x=256+s*108,y=158;
+    if(E.duerme||parpadeo){g2.beginPath();g2.arc(x,y-10,42,.15*PI,.85*PI);g2.stroke();continue;}
+    if(E.emo==='enamorado'){corazon(x,y,46+Math.sin(t*6)*4);continue;}
+    const r=E.emo==='sorprendido'?62:50;
+    g2.beginPath();g2.ellipse(x,y,r*.92,r,0,0,PI*2);g2.fill();
+    g2.save();g2.shadowBlur=0;g2.fillStyle='#fff';g2.beginPath();g2.arc(x+16,y-18,13,0,PI*2);g2.fill();
+    g2.fillStyle='#090f17';
+    if(E.emo==='enojado'||E.emo==='triste'){
+      const k=E.emo==='enojado'?1:-1;
+      g2.beginPath();g2.moveTo(x-s*75,y-75);g2.lineTo(x+s*75,y-75);
+      g2.lineTo(x+s*75,y-(k>0?45:-5));g2.lineTo(x-s*75,y-(k>0?-5:45));g2.fill();
+    }
+    g2.restore();
+    if(E.emo==='triste'&&s<0){const c=(t*90)%80;g2.beginPath();g2.ellipse(x-20,y+55+c,9,15,0,0,PI*2);g2.fill();}
+  }
+  g2.beginPath(); g2.lineWidth=11;
+  if(E.habla>0){g2.ellipse(256,268,34,6+Math.abs(Math.sin(t*14))*24,0,0,PI*2);g2.fill();}
+  else if(E.duerme){g2.arc(256,265,12,0,PI*2);g2.stroke();}
+  else if(E.emo==='triste'){g2.arc(256,300,40,1.2*PI,1.8*PI);g2.stroke();}
+  else if(E.emo==='enojado'){g2.moveTo(215,275);g2.lineTo(297,275);g2.stroke();}
+  else if(E.emo==='sorprendido'){g2.arc(256,272,22,0,PI*2);g2.stroke();}
+  else{g2.arc(256,235,48,.22*PI,.78*PI);g2.stroke();}
+  g2.shadowBlur=0; texCara.needsUpdate=true;
+}
+
+/* letras Z al dormir */
+const cz=document.createElement('canvas');cz.width=cz.height=64;
+const cx=cz.getContext('2d');cx.font='800 52px sans-serif';cx.fillStyle='#3552c8';cx.fillText('Z',14,50);
+const texZ=new T.CanvasTexture(cz);
+const zetas=[0,1,2].map(()=>{const s=new T.Sprite(new T.SpriteMaterial({map:texZ,transparent:true}));s.visible=false;scene.add(s);return s;});
+
+/* ---------- cámara ---------- */
+let giro=.25, incl=.14, zoom=1, arrastre=null;
+escena.addEventListener('pointerdown',e=>{arrastre=[e.clientX,e.clientY];escena.setPointerCapture(e.pointerId);});
+escena.addEventListener('pointermove',e=>{if(!arrastre)return;giro-=(e.clientX-arrastre[0])*.008;incl=Math.min(.9,Math.max(0,incl+(e.clientY-arrastre[1])*.004));arrastre=[e.clientX,e.clientY];});
+escena.addEventListener('pointerup',()=>arrastre=null);
+escena.addEventListener('pointercancel',()=>arrastre=null);
+escena.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.min(1.8,Math.max(.6,zoom+e.deltaY*.001));},{passive:false});
+let ancho=1,alto=1;
+new ResizeObserver(()=>{ancho=escena.clientWidth;alto=escena.clientHeight;renderer.setSize(ancho,alto);camera.aspect=ancho/alto;camera.updateProjectionMatrix();}).observe(escena);
+
+/* ---------- cuarto gamer ---------- */
+const cuarto=grupo(scene), paredes=[], rgb=[]; cuarto.visible=false;
+let gamer=false, jugando=false;
+const luz=()=>{const m=new T.MeshBasicMaterial({color:0xff00ff});rgb.push(m);return m;};
+const caja=(w,h,d,m,p,x,y,z)=>malla(new T.BoxGeometry(w,h,d),m,p,x,y,z);
+const morado=mat(0x2b1d4f,{roughness:.9,metalness:0}), negro=mat(0x14151c,{roughness:.5});
+for(const [x,z,ry] of [[0,-10,0],[-10,0,PI/2],[10,0,-PI/2]]){
+  const p=grupo(cuarto,x,0,z); p.rotation.y=ry; paredes.push(p);
+  caja(20,10,.2,morado,p,0,4.7,-.1).castShadow=false;
+  caja(20,.14,.06,luz(),p,0,9.4,.05); caja(20,.12,.06,luz(),p,0,.2,.05);
+}
+const [fondo,izq,der]=paredes;
+// escritorio
+caja(5,.16,1.5,negro,fondo,0,1.75,.9); caja(5,.06,.05,luz(),fondo,0,1.68,1.66);
+for(const x of [-2.3,2.3])caja(.16,1.7,1.3,negro,fondo,x,.85,.9);
+caja(1.7,.08,.55,negro,fondo,-.3,1.88,1.25);
+for(let i=0;i<8;i++)for(let j=0;j<3;j++)caja(.13,.05,.1,luz(),fondo,-.98+i*.2,1.94,1.1+j*.15);
+esfera(.13,luz(),fondo,.9,1.88,1.3).scale.set(1,.5,1.4);
+// torre del PC
+caja(.75,1.3,1,negro,fondo,1.85,2.48,.75);
+for(let i=0;i<3;i++)aro(.19,.035,luz(),fondo,1.85,2.1+i*.4,1.27);
+// pantalla gigante
+const lj=document.createElement('canvas');lj.width=384;lj.height=216;
+const g4=lj.getContext('2d'), texJ=new T.CanvasTexture(lj);
+caja(4.5,2.65,.12,negro,fondo,-.5,4.4,.08);
+malla(new T.PlaneGeometry(4.25,2.4),new T.MeshBasicMaterial({map:texJ}),fondo,-.5,4.4,.15);
+// parlantes
+for(const x of [-2.2,1]){caja(.45,.8,.45,negro,fondo,x,2.23,.6);aro(.13,.03,luz(),fondo,x,2.15,.84);}
+// repisas y trofeo
+for(const y of [3.2,4.6]){
+  caja(2.6,.1,.5,negro,izq,1.6,y,.25);
+  for(let i=0;i<5;i++)caja(.18,.5+(i%3)*.1,.35,mat([0xe02b2b,0x35d9f5,0xffd23f,0x6ee06e,0xff6fae][i]),izq,.7+i*.22,y+.34,.25);
+  cil(.2,.08,.35,mat(0xffc533,{metalness:.8}),izq,2.4,y+.35,.25); cil(.12,.16,.1,negro,izq,2.4,y+.1,.25);
+}
+// afiche propio
+caja(2.2,2.8,.06,negro,der,-1,3.8,.04);
+const la=document.createElement('canvas');la.width=200;la.height=260;const g5=la.getContext('2d');
+g5.fillStyle='#35d9f5';g5.fillRect(0,0,200,260);g5.fillStyle='#17263a';g5.textAlign='center';
+g5.font='800 46px sans-serif';g5.fillText('NIVEL',100,80);g5.font='800 90px sans-serif';g5.fillText('99',100,175);g5.font='700 24px sans-serif';g5.fillText('ROBI GAMER',100,225);
+malla(new T.PlaneGeometry(2,2.6),new T.MeshBasicMaterial({map:new T.CanvasTexture(la)}),der,-1,3.8,.08);
+// silla gamer, a un lado
+const silla=grupo(cuarto,-4.2,0,-7.6); silla.rotation.y=.7;
+caja(1.3,.25,1.2,negro,silla,0,1,0); caja(1.25,2.2,.25,negro,silla,0,2.2,-.55);
+for(const x of [-.42,.42])caja(.14,2,.04,rojo,silla,x,2.2,-.4);
+for(const x of [-.72,.72])caja(.16,.14,.9,rojo,silla,x,1.45,0);
+cil(.1,.1,.8,oscuro,silla,0,.5,0);
+for(let i=0;i<5;i++){const b=grupo(silla);b.rotation.y=i*PI*2/5;caja(.12,.1,.75,oscuro,b,0,.17,.37);esfera(.11,negro,b,0,.11,.72);}
+// piso amplio alrededor de las losas
+const suelo=new T.Shape(); suelo.moveTo(-10,-10); suelo.lineTo(10,-10); suelo.lineTo(10,10); suelo.lineTo(-10,10);
+const centro=new T.Path(); centro.absarc(0,0,5.4,0,PI*2,true); suelo.holes.push(centro);
+const s2=new T.Mesh(new T.ShapeGeometry(suelo,48),mat(0x3a2d63,{roughness:.9,metalness:0}));
+s2.rotation.x=-PI/2; s2.position.y=-.02; s2.receiveShadow=true; cuarto.add(s2);
+aro(5.9,.06,luz(),cuarto,0,.02,0).rotation.x=PI/2;
+// cama
+const cama=grupo(cuarto,-8.1,0,-5.5);
+caja(3,.7,5,negro,cama,0,.45,0); caja(2.8,.4,4.8,mat(0xf1f4f7),cama,0,1,0);
+caja(2.9,.2,3,mat(0x1593b5),cama,0,1.25,.9); caja(2,.35,.9,rojo,cama,0,1.35,-1.75);
+caja(3,2,.25,negro,cama,0,1.3,-2.6); caja(3,.08,.06,luz(),cama,0,.2,2.52);
+// sofá
+const sofa=grupo(cuarto,8.3,0,-2.5); sofa.rotation.y=-PI/2;
+const tela=mat(0x8a3ffc,{roughness:.9,metalness:0});
+caja(4.4,.8,1.7,tela,sofa,0,.55,0); caja(4.4,1.6,.45,tela,sofa,0,1.4,-.7);
+for(const x of [-2.35,2.35])caja(.45,1.4,1.7,tela,sofa,x,.85,0);
+for(const x of [-1.2,1.2])caja(1,.8,.3,azul,sofa,x,1.35,-.35).rotation.x=-.2;
+// máquina arcade
+const arcade=grupo(cuarto,6,0,-8.8); arcade.rotation.y=-.3;
+caja(1.9,4.2,1.3,mat(0xd81f26),arcade,0,2.1,0); caja(1.5,1.2,.08,negro,arcade,0,2.9,.67);
+caja(1.2,.9,.05,luz(),arcade,0,2.9,.72); caja(1.9,.25,.8,negro,arcade,0,1.9,.9);
+caja(1.6,.55,.08,luz(),arcade,0,3.9,.67);
+cil(.04,.04,.35,oscuro,arcade,-.4,2.18,.95); esfera(.13,rojo,arcade,-.4,2.4,.95);
+for(let i=0;i<3;i++)esfera(.09,mat([0xffd23f,0x35d9f5,0x6ee06e][i]),arcade,.1+i*.25,2.05,.95);
+// letrero de neón
+const ln=document.createElement('canvas');ln.width=512;ln.height=110;const g6=ln.getContext('2d');
+g6.font='800 74px sans-serif';g6.textAlign='center';g6.shadowColor='#ff3fd0';g6.shadowBlur=18;g6.fillStyle='#ffd9f6';g6.fillText('ZONA ROBI',256,82);
+malla(new T.PlaneGeometry(6,1.29),new T.MeshBasicMaterial({map:new T.CanvasTexture(ln),transparent:true}),fondo,-.5,7.3,.1);
+
+// control en las manos
+const control=grupo(cuerpo,0,1.75,1.15); control.visible=false;
+caja(.75,.3,.2,negro,control,0,0,0);
+for(const l of [-1,1]){esfera(.19,negro,control,l*.38,-.05,0);esfera(.06,luz(),control,l*.25,.03,.14);}
+
+let px=190,py=100,vx=150,vy=95,puntos=0;
+function animarCuarto(dt){
+  if(!cuarto.visible)return;
+  rgb.forEach((m,i)=>m.color.setHSL((t*.12+i*.037)%1,1,.6));
+  // ocultar la pared que quede entre la cámara y Robi
+  izq.visible=camera.position.x>-9.6; der.visible=camera.position.x<9.6; fondo.visible=camera.position.z>-9.6;
+  if(jugando){px+=vx*dt;py+=vy*dt;
+    if(px<28||px>356){vx*=-1;px=Math.min(356,Math.max(28,px));puntos++;}
+    if(py<8||py>208){vy*=-1;py=Math.min(208,Math.max(8,py));}}
+  g4.fillStyle='#0b0f24';g4.fillRect(0,0,384,216);g4.fillStyle='#fff';g4.textAlign='center';
+  if(jugando){
+    for(let y=6;y<216;y+=20)g4.fillRect(190,y,4,10);
+    const pala=v=>Math.min(166,Math.max(2,v-24));
+    g4.fillStyle='#35d9f5';g4.fillRect(10,pala(py+Math.sin(t*3)*9),10,48);
+    g4.fillStyle='#ff6fae';g4.fillRect(364,pala(py-Math.sin(t*2)*9),10,48);
+    g4.fillStyle='#ffe45c';g4.beginPath();g4.arc(px,py,8,0,PI*2);g4.fill();
+    g4.font='700 22px sans-serif';g4.fillText('PUNTOS '+puntos,192,30);
+  }else{g4.font='800 44px sans-serif';g4.fillText('ROBI GAMER',192,105);g4.font='700 20px sans-serif';g4.fillText('Pulsa Jugar videojuego',192,150);}
+  texJ.needsUpdate=true;
+}
+function ponerCuarto(v){
+  gamer=v; if(!v)jugando=false; cuarto.visible=v; escena.classList.toggle('gamer',v);
+  $('#cuarto').setAttribute('aria-pressed',v); $('#jugar').setAttribute('aria-pressed',jugando);
+}
+$('#cuarto').onclick=()=>{ponerCuarto(!gamer);tono(400,900,.3);};
+$('#jugar').onclick=()=>{if(E.golpe>=0)return;const v=!jugando;
+  if(v){E.duerme=false;E.vuela=false;E.auto=false;puntos=0;pintarEstado();}
+  jugando=v;ponerCuarto(gamer||v);tono(523,1046,.25,'square',.08);if(v)hablar('¡A jugar! Voy a romper mi récord.');};
+for(const id of ['#volar','#dormir','#golpe','#transformar'])$(id).addEventListener('click',()=>{jugando=false;$('#jugar').setAttribute('aria-pressed',false);});
+
+/* ---------- modo youtuber ---------- */
+let yt=false, subs=1000, vistas=120, likes=0, cuentaYt=0;
+const audifonos=grupo(craneo);
+aro(1.4,.07,oscuro,audifonos,0,0,0).geometry=new T.TorusGeometry(1.4,.08,12,48,PI);
+for(const l of [-1,1]){cil(.52,.52,.25,rojo,audifonos,l*1.38,-.05,0).rotation.z=PI/2;}
+const micro=grupo(audifonos,1.3,-.4,.3);
+const brazoMic=cil(.035,.035,1,oscuro,micro,-.28,-.18,.38);brazoMic.rotation.set(PI/2,0,.75);
+esfera(.13,oscuro,micro,-.6,-.35,.82);
+audifonos.visible=false;
+const estudio=grupo(scene); estudio.visible=false;
+// cámara en trípode
+const tri=grupo(estudio,-1.9,0,3);
+for(let i=0;i<3;i++){const a=grupo(tri);a.rotation.y=i*PI*2/3;cil(.04,.04,1.7,oscuro,a,0,.78,.3).rotation.x=-.36;}
+const camYt=grupo(tri,0,1.75,0); camYt.rotation.y=2.55;
+malla(new T.BoxGeometry(.75,.5,.45),oscuro,camYt,0,0,0); cil(.17,.2,.3,oscuro,camYt,0,0,.35).rotation.x=PI/2;
+esfera(.07,new T.MeshBasicMaterial({color:0xff2222}),camYt,.25,.32,0);
+// aro de luz
+const luzAro=grupo(estudio,2.1,0,-1.4);
+cil(.05,.05,3.4,oscuro,luzAro,0,1.7,0); cil(.5,.55,.1,oscuro,luzAro,0,.05,0);
+aro(.75,.11,new T.MeshBasicMaterial({color:0xfff6d8}),luzAro,0,4.1,0);
+const nombres=['PixelLuna','TuercaFan','Ana_bot','Nico77','MegaByte'];
+const comentarios=['¡Qué buena cachucha!','Saluda a Chispa 🐶','¡Haz el golpe!','Primero 🙌','¡Vuela, Robi!','Lulú es la mejor','Me suscribí ✅'];
+const chatLineas=[];
+function comentar(txt){chatLineas.push(txt||nombres[Math.random()*nombres.length|0]+': '+comentarios[Math.random()*comentarios.length|0]);
+  if(chatLineas.length>3)chatLineas.shift();
+  $('#chat').replaceChildren(...chatLineas.map(c=>Object.assign(document.createElement('div'),{textContent:c})));}
+function cifras(){$('#cifras').textContent=subs.toLocaleString('es-CO')+' suscriptores · '+vistas+' viendo · 👍 '+likes;}
+function ponerYt(v){
+  yt=v; audifonos.visible=estudio.visible=v; $('#vivo').hidden=$('#chat').hidden=!v;
+  $('#youtuber').setAttribute('aria-pressed',v); cifras();
+}
+function animarYt(dt){
+  if(!yt)return; cuentaYt+=dt;
+  if(cuentaYt>1.8){cuentaYt=0;subs+=1+(Math.random()*9|0);vistas+=(Math.random()*15|0)-4;comentar();cifras();}
+}
+$('#youtuber').onclick=()=>{const v=!yt;
+  if(v){jugando=false;$('#jugar').setAttribute('aria-pressed',false);E.duerme=false;E.auto=false;pintarEstado();}
+  ponerYt(v);tono(600,1200,.3);
+  if(v)hablar('¡Hola a todos! Soy Robi y bienvenidos a mi canal. ¡Dale like y suscríbete!');else callar();};
+$('#like').onclick=()=>{if(!yt)$('#youtuber').click();likes++;subs+=3;cifras();comentar('Tú diste like 👍');tono(700,1400,.2);};
+$('#jugar').addEventListener('click',()=>ponerYt(false));
+$('#dormir').addEventListener('click',()=>ponerYt(false));
+
+/* ---------- seguir el mouse ---------- */
+let seguir=true, raton=null, rumbo=0, andando=0;
+function apuntar(e){const r=escena.getBoundingClientRect();
+  raton={x:(e.clientX-r.left)/r.width*2-1,y:(e.clientY-r.top)/r.height*2-1};}
+escena.addEventListener('pointermove',e=>{if(!arrastre)apuntar(e);});
+escena.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')apuntar(e);});
+$('#seguir').onclick=()=>{seguir=!seguir;$('#seguir').setAttribute('aria-pressed',seguir);tono(500,800,.15);};
+function caminar(dt){
+  let tx=0,tz=0;
+  if(jugando){tx=-.5;tz=-7;}
+  else if(seguir&&raton&&!yt){
+    const lado=raton.x*(gamer?5:3), fondo=raton.y*(gamer?4:2.2);
+    tx=Math.cos(giro)*lado+Math.sin(giro)*fondo; tz=-Math.sin(giro)*lado+Math.cos(giro)*fondo;
+    const d=Math.hypot(tx,tz), max=gamer?4.5:2.8; if(d>max){tx*=max/d;tz*=max/d;}
+  }
+  let dx=tx-robot.position.x, dz=tz-robot.position.z;
+  const d=Math.hypot(dx,dz), quieto=E.duerme||E.golpe>=0;
+  let meta=rumbo; andando=0;
+  if(!quieto&&d>.12){
+    const paso=Math.min(d,(E.auto?4.5:E.vuela?3.5:2)*dt);
+    robot.position.x+=dx/d*paso; robot.position.z+=dz/d*paso;
+    meta=Math.atan2(dx,dz)-(E.auto?.55:0); andando=1;
+  }else if(jugando) meta=PI;
+  else if(!quieto) meta=(seguir&&raton)||yt?giro-(E.auto?.55:0):0;
+  const giroCorto=Math.atan2(Math.sin(meta-rumbo),Math.cos(meta-rumbo));
+  rumbo+=giroCorto*Math.min(1,dt*7);
+}
+
+/* ---------- animación ---------- */
+const reloj=new T.Clock(); let t=0;
+function hacia(obj,prop,v,dt,vel=9){obj[prop]+=(v-obj[prop])*Math.min(1,dt*vel);}
+function pose(o,x,y,z,dt,vel){hacia(o.rotation,'x',x,dt,vel);hacia(o.rotation,'y',y,dt,vel);hacia(o.rotation,'z',z,dt,vel);}
+function cuadro(){
+  const dt=Math.min(reloj.getDelta(),.05); t+=dt;
+  if(E.habla>0)E.habla-=dt;
+  // pose base: brazo señalando como en la imagen
+  let hD=[-.25,0,-.85], cD=[-.35,0,-1.95], hI=[0,0,.45], cI=[-.25,0,0];
+  let cab=[0,Math.sin(t*.7)*.12,0], lean=0, y=Math.sin(t*2)*.025, piernas=0, vel=8, sd=.04;
+  if(E.emo==='triste'){cab=[.3,0,.1];hD=[0,0,-.2];cD=[0,0,0];hI=[0,0,.2];}
+  if(E.emo==='enojado'){cab=[.12,Math.sin(t*18)*.06,0];hD=[0,0,-.75];cD=[-1.4,0,.3];hI=[0,0,.75];cI=[-1.4,0,-.3];}
+  if(E.emo==='sorprendido'){cab=[-.18,0,0];hD=[0,0,-2.2];cD=[0,0,-.5];hI=[0,0,2.2];cI=[0,0,.5];}
+  if(E.emo==='enamorado'){cab=[0,0,Math.sin(t*2.5)*.18];hD=[-.9,0,.25];cD=[-1.5,0,.4];hI=[-.9,0,-.25];cI=[-1.5,0,-.4];}
+  if(E.emo==='feliz')y=Math.abs(Math.sin(t*2.6))*.07;
+  if(E.habla>0)cab[0]+=Math.sin(t*7)*.06;
+  if(E.vuela){y=2+Math.sin(t*2.5)*.18;lean=.25;piernas=.3;hD=[.3,0,-1.2];cD=[0,0,-.2];hI=[-2.9,0,.25];cI=[0,0,0];cab=[-.2,cab[1],0];sd=.3;}
+  if(E.duerme){y=-.92;cab=[.38,0,.22+Math.sin(t*1.5)*.03];hD=[-.35,0,-.3];cD=[-.6,0,0];hI=[-.35,0,.3];cI=[-.6,0,0];piernas=-1.45;lean=-.05;vel=4;}
+  if(E.golpe>=0){
+    if(E.k<.05)E.golpe+=dt; const g=E.golpe; vel=16; cab=[0,0,0];
+    if(g<.7){y=2.6*Math.sin(Math.min(1,g/.7)*PI/2);hI=[-3,0,.2];cI=[0,0,0];hD=[.5,0,-.8];cD=[-.8,0,0];}
+    else{
+      if(g<1.9){y=-.3;lean=.6;piernas=-1.5;hI=[-1.15,0,-.1];cI=[-.1,0,0];hD=[.9,0,-.9];cD=[-.6,0,0];cab=[-.25,0,0];vel=30;sd=.3;}
+      if(!E.impacto&&robot.position.y<.05){
+        E.impacto=true;
+        const p=new T.Vector3(.7,0,2).applyAxisAngle(new T.Vector3(0,1,0),robot.rotation.y).add(new T.Vector3(robot.position.x,0,robot.position.z));
+        romper(p.x,p.z); E.sacudida=.7; onda.position.set(p.x,.15,p.z); onda.scale.set(.3,.3,.3); onda.visible=true;
+        tono(160,30,.9,'sawtooth',.3); tono(90,25,1.2,'square',.2);
+      }
+      if(g>2.3){E.golpe=-1;pintarEstado();}
+    }
+  }
+  if(E.auto||E.k>.5){y=E.vuela?1.8+Math.sin(t*2.5)*.15:(E.emo==='feliz'&&!E.duerme?Math.abs(Math.sin(t*5))*.04:0);lean=0;}
+  transformarPose(dt);
+  for(const w of ruedas){
+    hacia(w.eje.rotation,'z',E.vuela?w.s*PI/2:0,dt,5);
+    if(E.vuela)w.giro.rotation.x+=dt*14;
+    w.f.visible=E.vuela&&E.auto; w.f.scale.set(1,.8+Math.random()*.4,1);
+  }
+  caminar(dt);
+  robot.rotation.y+=rumbo;
+  if(jugando){cab=[-.12,Math.sin(t*2)*.08,0];const m=Math.sin(t*14)*.04;hD=[-.7,0,.1];cD=[-1.1+m,0,.35];hI=[-.7,0,-.1];cI=[-1.1-m,0,-.35];}
+  if(yt&&!E.vuela&&!E.auto&&E.golpe<0){hI=[-.3,0,1.9];cI=[0,0,.8+Math.sin(t*5)*.3];}
+  control.visible=jugando&&!andando;
+  if(!jugando&&!yt&&seguir&&raton&&!E.duerme&&E.golpe<0&&!andando){cab[1]=raton.x*.6;cab[0]+=raton.y*.3;}
+  const zancada=andando&&!E.vuela&&!E.auto?Math.sin(t*11)*.6:0;
+  if(zancada)y+=Math.abs(zancada)*.12;
+  if(andando&&E.auto&&!E.vuela)ruedas.forEach(w=>w.giro.rotation.x+=dt*10);
+  hacia(robot.position,'y',y,dt,E.golpe>.7?22:5);
+  hacia(cuerpo.rotation,'x',lean,dt,vel);
+  pose(brazoD.hombro,...hD,dt,vel); pose(brazoD.codo,...cD,dt,vel);
+  pose(brazoI.hombro,...hI,dt,vel); pose(brazoI.codo,...cI,dt,vel);
+  pose(cabeza,...cab,dt,vel);
+  // al señalar, solo queda extendido un dedo
+  const senala=!E.vuela&&!E.duerme&&E.golpe<0&&E.emo==='feliz'&&!jugando;
+  brazoD.dedos.forEach((d,i)=>hacia(d.rotation,'x',senala&&i!==1?-1.7:0,dt));
+  brazoI.dedos.forEach(d=>hacia(d.rotation,'x',E.golpe>=0?-1.7:0,dt,20));
+  hacia(piernaD.rotation,'x',piernas+zancada,dt,zancada?20:vel); hacia(piernaI.rotation,'x',E.vuela?.1:piernas-zancada,dt,zancada?20:vel);
+  hacia(piernaD.rotation,'z',-sd,dt,vel); hacia(piernaI.rotation,'z',sd,dt,vel);
+  llamas.forEach(f=>{f.visible=(E.vuela&&!E.auto)||(E.golpe>=0&&E.golpe<.7);f.scale.set(1,.8+Math.random()*.4,1);});
+  for(const e of escombros){
+    e.vy-=14*dt; e.m.position.x+=e.vx*dt; e.m.position.y+=e.vy*dt; e.m.position.z+=e.vz*dt;
+    if(e.m.position.y<.12){e.m.position.y=.12;e.vy*=-.3;e.vx*=.7;e.vz*=.7;if(Math.abs(e.vy)<.8)e.vy=0;}
+    else{e.m.rotation.x+=dt*6;e.m.rotation.z+=dt*4;}
+  }
+  if(onda.visible){const s=onda.scale.x+dt*9;onda.scale.set(s,s,s);onda.material.opacity=Math.max(0,1-s/6);if(s>6)onda.visible=false;}
+  zetas.forEach((z,i)=>{z.visible=E.duerme;const k=(t*.4+i/3)%1;z.position.set(robot.position.x+.9+k*1.4,3.1-E.k*.6+k*1.8,robot.position.z+.5);z.scale.setScalar(.3+k*.6);z.material.opacity=1-k;});
+  animarChispa(dt);
+  animarLulu(dt);
+  animarCuarto(dt);
+  animarYt(dt);
+  dibujarCara(t);
+  E.alto+=(robot.position.y-E.alto)*Math.min(1,dt*3);
+  const dist=Math.max(14,13/camera.aspect)*zoom*(gamer?1.3:1), cy=(gamer?.6:0)+2.7-E.k*1.1+Math.max(0,E.alto)*.6;
+  E.sacudida=Math.max(0,E.sacudida-dt); const q=E.sacudida*.5;
+  camera.position.set(Math.sin(giro)*Math.cos(incl)*dist+(Math.random()-.5)*q, cy+Math.sin(incl)*dist+(Math.random()-.5)*q, Math.cos(giro)*Math.cos(incl)*dist);
+  camera.lookAt(0,cy,gamer?-2:0);
+  renderer.render(scene,camera);
+}
+renderer.setAnimationLoop(cuadro);
+pintarEstado();
+</script>
+</html>

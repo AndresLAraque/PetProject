@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Tres niños trabajando en equipo con una laptop, una lupa y una lista de verificación">
+  <defs>
+    <linearGradient id="tbg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#31135c"/><stop offset="1" stop-color="#190a30"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="584" height="584" rx="52" fill="url(#tbg)"/>
+  <circle cx="120" cy="110" r="110" fill="#b78cff" opacity=".10"/>
+  <circle cx="500" cy="160" r="100" fill="#c9f76f" opacity=".09"/>
+  <ellipse cx="300" cy="532" rx="240" ry="28" fill="#0f0620" opacity=".55"/>
+
+  <!-- niño izquierdo -->
+  <g stroke="#1a0a30" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="78" y="322" width="120" height="112" rx="44" fill="#ff7f5c"/>
+    <circle cx="138" cy="266" r="54" fill="#f4c7a1"/>
+    <path d="M86 250c0-36 24-56 52-56s52 20 52 56c-14-14-32-20-52-20s-38 6-52 20z" fill="#1f1530"/>
+    <circle cx="120" cy="268" r="7" fill="#1a0a30" stroke="none"/>
+    <circle cx="156" cy="268" r="7" fill="#1a0a30" stroke="none"/>
+    <path d="M122 292q16 12 32 0" fill="none"/>
+    <path d="M186 352l40 24" fill="none"/>
+    <circle cx="238" cy="384" r="14" fill="#f4c7a1"/>
+  </g>
+
+  <!-- niño central -->
+  <g stroke="#1a0a30" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="238" y="300" width="124" height="122" rx="46" fill="#c9f76f"/>
+    <circle cx="300" cy="238" r="56" fill="#c98a5e"/>
+    <path d="M246 230c0-40 24-62 54-62s54 22 54 62c-16-16-34-24-54-24s-38 8-54 24z" fill="#241a10"/>
+    <circle cx="281" cy="240" r="7" fill="#1a0a30" stroke="none"/>
+    <circle cx="319" cy="240" r="7" fill="#1a0a30" stroke="none"/>
+    <path d="M284 264q16 12 32 0" fill="none"/>
+    <path d="M356 322l30-44" fill="none"/>
+    <circle cx="392" cy="264" r="16" fill="#c98a5e"/>
+  </g>
+
+  <!-- niño derecho -->
+  <g stroke="#1a0a30" stroke-width="9" stroke-linejoin="round" stroke-linecap="round">
+    <rect x="402" y="322" width="120" height="112" rx="44" fill="#6fd8ff"/>
+    <circle cx="462" cy="266" r="54" fill="#8d5524"/>
+    <path d="M410 256c0-38 24-60 52-60s52 22 52 60c-6-22-26-32-52-32s-46 10-52 32z" fill="#160c08"/>
+    <path d="M410 256c-10 22-6 54 4 70" fill="none" stroke="#160c08" stroke-width="18"/>
+    <path d="M514 256c10 22 6 54-4 70" fill="none" stroke="#160c08" stroke-width="18"/>
+    <circle cx="444" cy="268" r="7" fill="#1a0a30" stroke="none"/>
+    <circle cx="480" cy="268" r="7" fill="#1a0a30" stroke="none"/>
+    <path d="M446 292q16 12 32 0" fill="none"/>
+    <path d="M414 352l-36 26" fill="none"/>
+    <circle cx="368" cy="386" r="14" fill="#8d5524"/>
+  </g>
+
+  <!-- mesa y laptop delante -->
+  <rect x="60" y="430" width="480" height="34" rx="17" fill="#3b1a6e" stroke="#1a0a30" stroke-width="8"/>
+  <g stroke="#1a0a30" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="240" y="330" width="120" height="82" rx="10" fill="#2a1050"/>
+    <rect x="256" y="344" width="88" height="52" rx="6" fill="#6fd8ff"/>
+    <path d="M266 360h42M266 376h60" stroke="#1a0a30" stroke-width="6"/>
+    <path d="M220 424h160l16 16H204z" fill="#d8c6f3"/>
+  </g>
+
+  <!-- lupa y check -->
+  <g stroke="#1a0a30" stroke-width="8" stroke-linejoin="round">
+    <circle cx="500" cy="392" r="34" fill="#c9f76f" opacity=".55"/>
+    <circle cx="500" cy="392" r="34" fill="none"/>
+    <path d="M524 416l22 22" stroke="#ff7f5c" stroke-width="16" stroke-linecap="round"/>
+  </g>
+  <g>
+    <rect x="96" y="140" width="54" height="64" rx="8" fill="#fff6fd" stroke="#1a0a30" stroke-width="7"/>
+    <path d="M108 160l8 9 16-18" fill="none" stroke="#3fae5a" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M108 182h28" stroke="#1a0a30" stroke-width="6" stroke-linecap="round"/>
+  </g>
+  <g fill="#ffcb45">
+    <path d="M330 120l7 19 19 7-19 7-7 19-7-19-19-7 19-7z"/>
+    <path d="M530 250l6 16 16 6-16 6-6 16-6-16-16-6 16-6z"/>
+  </g>
+  <g fill="#ff5f9e"><circle cx="210" cy="140" r="8"/><circle cx="480" cy="520" r="7"/></g>
+</svg>

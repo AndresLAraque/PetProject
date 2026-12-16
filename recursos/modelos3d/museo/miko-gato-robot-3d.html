@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<title>Miko, el gato robot 3D</title>
+<meta name="claude:search" content="Mascota virtual en 3D: un gato robot azul metálico que habla, duerme, come de un plato, juega con un ratón de juguete y muestra emociones como alegría, tristeza, enojo, amor y miedo. Se controla con botones y se puede girar arrastrando. Parecido a un tamagotchi en 3D.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg1:#dfe9ff;--bg2:#f7f9ff;--fg:#14204a;--card:rgba(255,255,255,.85);--bd:#b9c8f5;--ac:#3d5bd1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg1:#0d1330;--bg2:#1c2860;--fg:#e8eeff;--card:rgba(20,30,70,.85);--bd:#3a4a90;--ac:#6f8cf0}}
+:root[data-theme="dark"]{--bg1:#0d1330;--bg2:#1c2860;--fg:#e8eeff;--card:rgba(20,30,70,.85);--bd:#3a4a90;--ac:#6f8cf0}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(var(--bg2),var(--bg1));color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;position:relative}
+#c{position:absolute;inset:0;touch-action:none}
+#top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 8px);left:8px;right:8px;display:flex;gap:8px;justify-content:center;pointer-events:none}
+.st{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:5px 9px;font-size:12px;min-width:84px}
+.bar{height:6px;border-radius:4px;background:var(--bd);margin-top:3px;overflow:hidden}.bar i{display:block;height:100%;width:50%;background:var(--ac);transition:width .3s}
+#bub{position:absolute;top:calc(env(safe-area-inset-top,0px) + 64px);left:50%;transform:translateX(-50%) scale(.9);max-width:86%;background:var(--card);border:2px solid var(--ac);border-radius:18px;padding:9px 14px;font-size:15px;text-align:center;opacity:0;transition:.25s;pointer-events:none}
+#bub.on{opacity:1;transform:translateX(-50%) scale(1)}
+#ui{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);padding:0 8px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.row{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+button{font:inherit;font-size:14px;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 12px;cursor:pointer}
+button:active{transform:scale(.95)}button.on{background:var(--ac);color:#fff}
+.sw{width:30px;height:30px;padding:0;border-radius:50%;border:2px solid var(--bd)}
+.f{position:absolute;font-size:30px;pointer-events:none;animation:up 2s ease-out forwards}
+@keyframes up{to{transform:translateY(-110px);opacity:0}}
+#hint{position:absolute;bottom:calc(env(safe-area-inset-bottom,0px) + 112px);width:100%;text-align:center;font-size:11px;opacity:.6;pointer-events:none}
+</style></head>
+<body>
+<div id="c"></div>
+<div id="top">
+<div class="st">🍖 Comida<div class="bar"><i id="b1"></i></div></div>
+<div class="st">⚡ Energía<div class="bar"><i id="b2"></i></div></div>
+<div class="st">💙 Alegría<div class="bar"><i id="b3"></i></div></div>
+</div>
+<div id="bub"></div>
+<div id="hint">Arrastra para girar · toca al gato para saludarlo</div>
+<div id="ui">
+<div class="row">
+<button data-a="talk">💬 Hablar</button>
+<button data-a="sleep" id="bs">😴 Dormir</button>
+<button data-a="eat">🍽️ Comer</button>
+<button data-a="play">🐭 Jugar</button>
+<button data-a="voice" id="bv">🔊 Voz</button>
+<select id="vs" style="display:none;font:inherit;font-size:13px;color:var(--fg);background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px;max-width:150px"></select>
+</div>
+<div class="row" style="align-items:center;font-size:12px">
+<button data-a="vmode" id="bm">🗣️ Natural</button>
+<label>Tono <input type="range" id="vp" min=".5" max="2" step=".05" value="1" style="width:80px;vertical-align:middle"></label>
+<label>Velocidad <input type="range" id="vr" min=".6" max="1.6" step=".05" value="1" style="width:80px;vertical-align:middle"></label>
+</div>
+<div class="row">
+<button data-e="happy">😊 Feliz</button>
+<button data-e="sad">😢 Triste</button>
+<button data-e="angry">😠 Enojado</button>
+<button data-e="love">😍 Amor</button>
+<button data-e="scared">😱 Miedo</button>
+</div>
+<div class="row" style="align-items:center">
+<span>🎨 Color</span>
+<button class="sw" data-c="3d5bd1" style="background:#3d5bd1" title="Azul"></button>
+<button class="sw" data-c="e0559a" style="background:#e0559a" title="Rosa"></button>
+<button class="sw" data-c="2fa86a" style="background:#2fa86a" title="Verde"></button>
+<button class="sw" data-c="ee7a2a" style="background:#ee7a2a" title="Naranja"></button>
+<button class="sw" data-c="8a55d8" style="background:#8a55d8" title="Morado"></button>
+<button class="sw" data-c="d6414a" style="background:#d6414a" title="Rojo"></button>
+<button class="sw" data-c="d4a52a" style="background:#d4a52a" title="Dorado"></button>
+<button class="sw" data-c="9aa3b5" style="background:#9aa3b5" title="Plata"></button>
+<input type="color" id="cp" value="#3d5bd1" title="Elegir otro color" style="width:38px;height:34px;padding:0;border:1px solid var(--bd);border-radius:10px;background:none">
+</div>
+</div>
+<script src="../three.min.js"></script>
+<script>
+const host=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+host.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(40,1,.1,100);
+scene.add(new THREE.HemisphereLight(0xffffff,0x7788bb,.5));
+const dl=new THREE.DirectionalLight(0xffffff,1.1);dl.position.set(3,6,5);scene.add(dl);
+const pl=new THREE.PointLight(0x88aaff,.9);pl.position.set(-4,3,4);scene.add(pl);
+renderer.shadowMap.enabled=true;dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+Object.assign(dl.shadow.camera,{left:-6,right:6,top:6,bottom:-3});
+const envS=new THREE.Scene();envS.background=new THREE.Color(0x7f98d8);
+[[0xffffff,0,8,0,8,.5,8],[0xffd9a0,10,2,4,2,6,2],[0x7aa0ff,-10,3,2,2,6,2],[0xffffff,0,2,-10,10,4,1]].forEach(([c,x,y,z,w,h,d])=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshBasicMaterial({color:c}));m.position.set(x,y,z);envS.add(m)});
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(envS).texture;
+
+const M=(c,m=.5,r=.35)=>new THREE.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const blue=M(0x3d5bd1,.55,.3),light=M(0x7894f2,.5,.3),dark=M(0x16224f,.3,.25);
+const visorMat=M(0x1b2a5a,.2,.15),white=M(0xffffff,0,.3),black=M(0x050510,0,.2),pink=M(0xff8fb0,0,.5);
+const S=r=>new THREE.SphereGeometry(r,24,18);
+const mesh=(g,m,x,y,z,p)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);if(p)p.add(o);return o};
+
+/* ---- Gato ---- */
+const cat=new THREE.Group();scene.add(cat);
+const body=mesh(S(1),blue,0,1.3,0,cat);body.scale.set(.95,1.1,.85);
+const belly=mesh(S(.7),light,0,1.2,.38,cat);belly.scale.set(1,1.1,.5);
+const head=new THREE.Group();head.position.y=2.9;cat.add(head);
+const skull=mesh(S(1),blue,0,0,0,head);skull.scale.set(1.1,.95,1);
+for(const s of[-1,1]){
+ const ear=mesh(new THREE.ConeGeometry(.4,.85,4),blue,s*.68,.9,0,head);ear.rotation.z=-s*.35;
+ const ei=mesh(new THREE.ConeGeometry(.22,.55,4),pink,s*.68,.85,.1,head);ei.rotation.z=-s*.35;
+ const hp=mesh(new THREE.CylinderGeometry(.32,.32,.16,20),dark,s*1.12,0,0,head);hp.rotation.z=Math.PI/2;
+}
+const visor=mesh(S(1),visorMat,0,-.02,.35,head);visor.scale.set(.9,.62,.7);
+const eyes=[],pupils=[];
+for(const s of[-1,1]){
+ const g=new THREE.Group();g.position.set(s*.38,.1,.93);head.add(g);
+ const w=mesh(S(.2),white,0,0,0,g);w.scale.set(1,1.15,.6);
+ const p=mesh(S(.12),black,0,0,.09,g);p.scale.set(1,1.1,.6);pupils.push(p);
+ mesh(S(.04),white,.04,.06,.16,g);
+ eyes.push(g);
+}
+const browM=M(0xcfe0ff,0,.4),brows=[];
+for(const s of[-1,1]){const b=mesh(new THREE.BoxGeometry(.3,.05,.05),browM,s*.38,.38,.87,head);b.scale.x=0;brows.push(b)}
+const blushM=new THREE.MeshBasicMaterial({color:0xff7aa8,transparent:true,opacity:0});
+for(const s of[-1,1]){const b=mesh(S(.13),blushM,s*.6,-.12,.84,head);b.scale.set(1,.7,.3)}
+const smile=mesh(new THREE.TorusGeometry(.1,.028,8,18,Math.PI),M(0x9fd0ff,0,.4),0,-.15,1.0,head);smile.rotation.z=Math.PI;
+const mouthO=mesh(S(.09),M(0xff5577,0,.5),0,-.2,.99,head);mouthO.scale.set(1.3,0,.4);
+const nose=mesh(S(.045),pink,0,-.03,1.03,head);
+const arms=[];
+for(const s of[-1,1]){
+ const a=new THREE.Group();a.position.set(s*1.0,1.95,.05);cat.add(a);
+ mesh(new THREE.CylinderGeometry(.17,.14,.8,12),blue,0,-.4,0,a);
+ mesh(S(.2),light,0,-.85,0,a);
+ mesh(S(.2),blue,0,0,0,a);
+ arms.push(a);
+ const leg=mesh(new THREE.CylinderGeometry(.26,.24,.45,14),blue,s*.5,.38,.2,cat);
+ const ft=mesh(S(.3),light,s*.5,.17,.4,cat);ft.scale.set(1,.6,1.3);
+}
+const coreM=new THREE.MeshBasicMaterial({color:0x66ccff});
+const core=mesh(S(.2),coreM,0,1.55,.8,cat);core.scale.z=.4;
+mesh(new THREE.TorusGeometry(.27,.05,10,28),dark,0,1.55,.78,cat);
+mesh(new THREE.CylinderGeometry(.5,.62,.45,20),dark,0,2.2,0,cat);
+const ant=mesh(new THREE.CylinderGeometry(.03,.03,.5,8),dark,0,1.15,0,head);
+const bulb=mesh(S(.1),coreM,0,1.45,0,head);
+const whM=M(0xdfe8ff,.8,.2);
+for(const s of[-1,1])for(let j=0;j<3;j++){const w=mesh(new THREE.CylinderGeometry(.008,.008,.8,6),whM,s*.9,-.12+(j-1)*.1,.7,head);w.rotation.set(0,s*.6,Math.PI/2+(j-1)*.15)}
+const tail=[];
+for(let i=0;i<10;i++){tail.push(mesh(S(.14-i*.004),i==9?pink:blue,0,0,0,cat))}
+const shadow=mesh(new THREE.CircleGeometry(1.5,32),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.2}),0,.01,0,scene);shadow.rotation.x=-Math.PI/2;
+const rug=mesh(new THREE.CircleGeometry(5,48),new THREE.MeshBasicMaterial({color:0x3d5bd1,transparent:true,opacity:.1}),0,0,0,scene);rug.rotation.x=-Math.PI/2;rug.position.y=-.01;
+
+/* ---- Plato de comida ---- */
+const bowl=new THREE.Group();bowl.position.set(0,0,2.4);scene.add(bowl);
+mesh(new THREE.CylinderGeometry(.75,.5,.32,28),M(0xe5445a,.2,.4),0,.16,0,bowl);
+mesh(new THREE.CylinderGeometry(.62,.62,.02,28),M(0x4a2a1a,0,.8),0,.3,0,bowl);
+const kib=[];
+for(let i=0;i<16;i++){const k=mesh(S(.1),M(i%3?0xb5702e:0xd9983e,0,.7),0,0,0,bowl);const a=i*2.4,r=.1+.4*Math.sqrt(i/16);k.position.set(Math.cos(a)*r,.36+(i%3)*.04,Math.sin(a)*r);k.scale.y=.7;kib.push(k)}
+const hueso=mesh(new THREE.BoxGeometry(.01,.01,.01),dark,0,0,0,bowl);
+
+/* ---- Ratón de juguete ---- */
+const mouse=new THREE.Group();scene.add(mouse);
+const mg=M(0xb9bccb,.2,.5);
+mesh(S(.3),mg,0,0,0,mouse).scale.set(1.4,.9,.9);
+mesh(S(.07),pink,.42,-.02,0,mouse);
+for(const s of[-1,1]){const e=mesh(new THREE.CylinderGeometry(.13,.13,.03,14),pink,.15,.22,s*.2,mouse);e.rotation.x=Math.PI/2}
+for(const s of[-1,1])mesh(S(.03),black,.33,.1,s*.1,mouse);
+const mt=mesh(new THREE.CylinderGeometry(.02,.02,.6,6),pink,-.6,-.1,0,mouse);mt.rotation.z=Math.PI/2-.3;
+
+/* ---- Estado ---- */
+let mode='idle',emo='happy',emoUntil=0,talkUntil=0,playUntil=0,foodLvl=1,blinkT=2,blinkOn=0,zT=0,vOn=true;
+let sat=65,en=85,joy=70,yaw=0,pitch=0,bt;
+const E={
+ happy:{c:0x1b3a8a,m:Math.PI,br:0,bs:0,es:1,bl:0,open:0},
+ sad:{c:0x1b2a4a,m:0,br:-.45,bs:1,es:1,bl:0,open:0},
+ angry:{c:0x8a1b1b,m:0,br:.5,bs:1,es:.9,bl:0,open:0},
+ love:{c:0x7a1b6a,m:Math.PI,br:0,bs:0,es:1.1,bl:1,open:0},
+ scared:{c:0x2a1b7a,m:0,br:-.3,bs:1,es:1.45,bl:0,open:.5}};
+const talk={
+ happy:['¡Hola! Soy Miko, tu gato robot. ¡Qué alegría verte!','Miau miau, ¡hoy es un gran día!','Beep boop, mis circuitos están felices.'],
+ sad:['Estoy un poco triste... ¿me haces compañía?','Miau... extraño jugar contigo.'],
+ angry:['¡Grrr! ¡Estoy muy enojado!','¡Miau! ¡No me gusta que me ignoren!'],
+ love:['¡Te quiero muchísimo, humano!','Mis circuitos se derriten de cariño.'],
+ scared:['¡Ay! ¡Qué miedo! ¡Sistemas en alerta!','¡Miaaau! ¿Qué fue ese ruido?']};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let voices=[],vSel=null,speaking=false,ac;
+function loadV(){if(!('speechSynthesis' in window))return;
+ voices=speechSynthesis.getVoices().filter(v=>/^es/i.test(v.lang));
+ const sc=v=>(/natural|neural|online/i.test(v.name)?4:0)+(/google/i.test(v.name)?3:0)+(/paulina|sabina|monica|mónica|helena|elena|laura|dalia|salome|paloma|female/i.test(v.name)?2:0)+(/es-(CO|MX|US|419)/i.test(v.lang)?1:0);
+ voices.sort((a,b)=>sc(b)-sc(a));vSel=voices[0]||null;
+ const s=document.getElementById('vs');s.innerHTML=voices.map((v,i)=>'<option value="'+i+'">'+v.name+'</option>').join('');s.style.display=voices.length>1?'':'none'}
+if('speechSynthesis' in window){speechSynthesis.onvoiceschanged=loadV;loadV()}
+function meow(k){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter(),n=ac.currentTime;
+ o.type='sawtooth';f.type='bandpass';f.Q.value=3;f.frequency.setValueAtTime(900,n);f.frequency.exponentialRampToValueAtTime(1800,n+.3);
+ const h=k==='scared'?900:k==='sad'?500:700;
+ o.frequency.setValueAtTime(h*.8,n);o.frequency.linearRampToValueAtTime(h*1.5,n+.18);o.frequency.linearRampToValueAtTime(h*.7,n+.45);
+ g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(.16,n+.06);g.gain.linearRampToValueAtTime(0,n+.5);
+ o.connect(f);f.connect(g);g.connect(ac.destination);o.start(n);o.stop(n+.55)}catch(e){}}
+const VP={happy:[1.5,1.08],sad:[1.15,.85],angry:[.95,1.15],love:[1.45,.95],scared:[1.9,1.3]};
+function speak(t){
+ if(!('speechSynthesis' in window))return;
+ if(vMode==='robot'){robot(t);return}
+ try{speechSynthesis.cancel();meow(emo);
+ const [p0,r0]=VP[emo]||VP.happy;const p=Math.min(2,p0*vpv.value),r=Math.min(2,r0*vrv.value);
+ const us=(t.match(/[^.!?¡¿…]+[.!?…]*/g)||[t]).map(s=>s.replace(/\.\.\./g,', ').trim()).filter(Boolean).map((s,i,a)=>{
+  const u=new SpeechSynthesisUtterance(s);if(vSel){u.voice=vSel;u.lang=vSel.lang}else u.lang='es-ES';
+  u.pitch=p;u.rate=r;u.onstart=()=>{speaking=true};u.onend=()=>{if(i===a.length-1)speaking=false};u.onerror=()=>{speaking=false};return u});
+ setTimeout(()=>us.forEach(u=>speechSynthesis.speak(u)),350)}catch(e){}}
+const emoji={happy:'😊',sad:'💧',angry:'💢',love:'💖',scared:'😱'};
+
+function say(t,voice=true){
+ const b=document.getElementById('bub');b.textContent=t;b.classList.add('on');
+ clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('on'),Math.max(3000,t.length*85));
+ talkUntil=performance.now()+t.length*65;
+ if(voice&&vOn)speak(t);
+}
+const v3=new THREE.Vector3();
+function float(ch){
+ head.getWorldPosition(v3);v3.y+=1;v3.project(cam);
+ const d=document.createElement('div');d.className='f';d.textContent=ch;
+ d.style.left=((v3.x+1)/2*innerWidth+(Math.random()*60-30))+'px';d.style.top=((1-v3.y)/2*innerHeight)+'px';
+ document.body.appendChild(d);setTimeout(()=>d.remove(),2000);
+}
+function setEmo(e,sec=8){emo=e;emoUntil=performance.now()+sec*1000;for(let i=0;i<3;i++)setTimeout(()=>float(emoji[e]),i*250)}
+function wake(sayIt){if(mode==='sleep'){mode='idle';document.getElementById('bs').classList.remove('on');document.getElementById('bs').textContent='😴 Dormir';if(sayIt)say('¡Buenos días! Ya estoy despierto.')}}
+function act(a){
+ if(a==='vmode'){vMode=vMode==='tts'?'robot':'tts';document.getElementById('bm').textContent=vMode==='tts'?'🗣️ Natural':'🤖 Robot';say('Probando mi voz. Beep boop.');return}
+ if(a==='voice'){vOn=!vOn;document.getElementById('bv').textContent=vOn?'🔊 Voz':'🔇 Voz';if(!vOn)speechSynthesis.cancel();return}
+ if(a==='sleep'){
+  if(mode==='sleep'){wake(true);return}
+  mode='idle';mode='sleep';emo='happy';emoUntil=0;
+  const b=document.getElementById('bs');b.classList.add('on');b.textContent='☀️ Despertar';
+  say('Buenas noches... zzz...',false);return}
+ wake(false);
+ if(a==='talk'){say(pick(talk[emo]))}
+ if(a==='eat'){
+  if(foodLvl<.1){foodLvl=1;say('¡Plato lleno! ¡Ñam ñam!')}else say('¡Ñam ñam! Qué rico.');
+  mode='eat';
+ }
+ if(a==='play'){mode='play';playUntil=performance.now()+12000;say('¡Voy a atrapar ese ratón! Miau.');setEmo('happy',12)}
+}
+function emotion(e){wake(false);setEmo(e,9);say(pick(talk[e]))}
+document.getElementById('ui').addEventListener('click',ev=>{
+ const b=ev.target.closest('button');if(!b)return;
+ if(b.dataset.a)act(b.dataset.a);else if(b.dataset.e)emotion(b.dataset.e);else if(b.dataset.c){setColor(b.dataset.c);document.getElementById('cp').value='#'+b.dataset.c;wake(false);setEmo('love',4);say('¡Qué bonito color!')}
+});
+
+/* ---- Cámara y toque ---- */
+let drag=null,moved=0;
+function placeCam(){cam.position.set(Math.sin(yaw)*9.5,3.6+pitch,Math.cos(yaw)*9.5);cam.lookAt(0,1.7,0)}
+host.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY};moved=0;host.setPointerCapture(e.pointerId)});
+host.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;moved+=Math.abs(dx)+Math.abs(dy);yaw-=dx*.008;pitch=Math.max(-2,Math.min(3,pitch+dy*.01));drag={x:e.clientX,y:e.clientY}});
+host.addEventListener('pointerup',e=>{
+ drag=null;if(moved>6)return;
+ const r=host.getBoundingClientRect(),rc=new THREE.Raycaster();
+ rc.setFromCamera(new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),cam);
+ if(rc.intersectObject(cat,true).length){wake(false);setEmo('happy',5);joy=Math.min(100,joy+5);say(pick(['¡Miau! ¡Me hiciste cosquillas!','¡Hola! ¡Beep boop!','Prrrr... prrrr...']))}
+});
+function resize(){renderer.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=innerWidth<innerHeight?58:40;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();
+
+/* ---- Animación ---- */
+const clock=new THREE.Clock(),tc=new THREE.Color(),lerp=(a,b,k)=>a+(b-a)*k;
+function angLerp(a,b,k){let d=(b-a+Math.PI*3)%(Math.PI*2)-Math.PI;return a+d*k}
+let bsT=0;
+function tick(){
+ requestAnimationFrame(tick);
+ const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime,now=performance.now();
+ const sleeping=mode==='sleep',eating=mode==='eat',playing=mode==='play';
+ if(now>emoUntil)emo=(sat<25&&!sleeping)?'sad':'happy';
+ const e=E[emo];
+ /* estadísticas */
+ if(sleeping){en=Math.min(100,en+dt*8);sat=Math.max(0,sat-dt*.2);if(en>=100)wake(true)}
+ else{en=Math.max(0,en-dt*(playing?2:.4));sat=Math.max(0,sat-dt*.5);joy=Math.max(0,joy-dt*.3)}
+ if(eating){sat=Math.min(100,sat+dt*14);joy=Math.min(100,joy+dt*3);foodLvl-=dt*.09;
+  if(foodLvl<=0||sat>=100){foodLvl=Math.max(foodLvl,0);mode='idle';setEmo('love',6);say('¡Qué rico! Estoy lleno y feliz.')}}
+ if(playing){joy=Math.min(100,joy+dt*6);if(now>playUntil){mode='idle';say('¡Uf! Qué divertido. Estoy cansado.')}}
+ if((bsT+=dt)>.3){bsT=0;b1.style.width=sat+'%';b2.style.width=en+'%';b3.style.width=joy+'%'}
+ kib.forEach((k,i)=>k.visible=i<foodLvl*16);
+ /* ojos */
+ blinkT-=dt;if(blinkT<0){blinkOn=.12;blinkT=2+Math.random()*3}
+ blinkOn-=dt;
+ const closed=sleeping||blinkOn>0;
+ for(const g of eyes){g.scale.x=lerp(g.scale.x,e.es,.2);g.scale.y=lerp(g.scale.y,closed?.06:e.es,.35)}
+ visorMat.color.lerp(tc.set(sleeping?0x0c1230:e.c),.1);
+ coreM.color.lerp(tc.set(sleeping?0x223355:({happy:0x66ccff,sad:0x4466aa,angry:0xff4433,love:0xff66bb,scared:0xaa77ff})[emo]),.1);
+ const pu=1+Math.sin(t*(emo==='scared'?12:sleeping?1:3))*.12;core.scale.set(pu,pu,.4);bulb.scale.setScalar(pu);
+ blushM.opacity=lerp(blushM.opacity,sleeping?0:e.bl*.7,.1);
+ brows.forEach((b,i)=>{b.scale.x=lerp(b.scale.x,e.bs,.2);b.rotation.z=(i?1:-1)*e.br});
+ /* boca */
+ let open=e.open;
+ if((now<talkUntil||speaking)&&!sleeping)open=Math.abs(Math.sin(t*18))*.9+.1;
+ if(eating)open=Math.abs(Math.sin(t*10))*.8;
+ mouthO.scale.y=lerp(mouthO.scale.y,open,.4);mouthO.visible=mouthO.scale.y>.08;
+ smile.visible=mouthO.scale.y<.3;smile.rotation.z=lerp(smile.rotation.z,sleeping?Math.PI:e.m,.2);
+ /* cuerpo */
+ const br=Math.sin(t*(sleeping?1.2:2.2));
+ body.scale.y=1.1+br*.02;cat.position.y=br*.03;
+ let ty=0,hx=Math.sin(t*.7)*.05,hy=Math.sin(t*.5)*.15,hz=0;
+ cat.position.x=emo==='scared'?Math.sin(t*45)*.05:emo==='angry'?Math.sin(t*30)*.02:0;
+ if(sleeping){hx=.5;hy=0;hz=.1}
+ else if(eating){hx=.55+Math.sin(t*10)*.12;hy=0}
+ else if(playing){const mx=mouse.position.x,mz=mouse.position.z;ty=Math.atan2(mx,mz);hx=.25+Math.abs(Math.sin(t*6))*.25;hy=0}
+ else if(emo==='sad'){hx=.3}
+ else if(emo==='happy'||emo==='love')hz=Math.sin(t*2.5)*.1;
+ cat.rotation.y=angLerp(cat.rotation.y,ty,.1);
+ head.rotation.x=lerp(head.rotation.x,hx,.1);head.rotation.y=lerp(head.rotation.y,hy,.1);head.rotation.z=lerp(head.rotation.z,hz,.1);
+ const wave=(!sleeping&&(emo==='happy'||emo==='love'))?Math.sin(t*5)*.4:0;
+ arms[0].rotation.z=.15+(playing?Math.sin(t*8)*.6:wave);
+ arms[1].rotation.z=-.15-(playing?Math.sin(t*8+1)*.6:0)-(emo==='angry'?.5:0)+(emo==='scared'?-.8:0);
+ if(emo==='scared'){arms[0].rotation.z=.9}
+ /* cola */
+ const spd=emo==='angry'?14:emo==='happy'||emo==='love'?6:2,amp=emo==='angry'?.9:emo==='sad'?.05:.4,lift=(emo==='sad'||sleeping)?.15:1;
+ tail.forEach((s,i)=>{const q=i/9,a=q*1.7;
+  s.position.set(-.7-Math.sin(a)*.9,.6+(1-Math.cos(a))*1.1*lift,-.4+Math.sin(t*spd+q*3)*amp*q)});
+ /* ratón */
+ if(playing){const a=t*1.3;mouse.position.set(Math.sin(a)*3.2,.28+Math.abs(Math.sin(t*9))*.15,Math.cos(a)*3.2);mouse.rotation.y=a}
+ else{mouse.position.set(-2.6,.28,1.4);mouse.rotation.y=lerp(mouse.rotation.y,.6+Math.sin(t*.6)*.1,.1)}
+ /* zzz */
+ if(sleeping&&(zT-=dt)<0){zT=1.6;float('💤')}
+ placeCam();renderer.render(scene,cam);
+}
+const b1=document.getElementById('b1'),b2=document.getElementById('b2'),b3=document.getElementById('b3');
+let vMode='tts';const vpv=document.getElementById('vp'),vrv=document.getElementById('vr');
+vpv.onchange=vrv.onchange=()=>say('Así suena mi voz ahora.');
+function robot(t){
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();meow(emo);
+ const n=ac.currentTime+.55,base=({happy:520,sad:300,angry:200,love:600,scared:760})[emo]*vpv.value,step=.06/vrv.value;let k=0;
+ for(const ch of t.toLowerCase()){
+  if(/[\s,.!?¡¿]/.test(ch)){k+=/[,.!?]/.test(ch)?2.5:1;continue}
+  const o=ac.createOscillator(),g=ac.createGain(),f=ac.createBiquadFilter(),s=n+k*step;
+  o.type=/[aeiouáéíóú]/.test(ch)?'triangle':'square';f.type='lowpass';f.frequency.value=2400;
+  const fr=base*(1+((ch.charCodeAt(0)*7)%10)/14);
+  o.frequency.setValueAtTime(fr,s);o.frequency.linearRampToValueAtTime(fr*(emo==='sad'?.8:1.25),s+step);
+  g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.09,s+.01);g.gain.linearRampToValueAtTime(0,s+step*.95);
+  o.connect(f);f.connect(g);g.connect(ac.destination);o.start(s);o.stop(s+step);k++}
+ speaking=true;setTimeout(()=>speaking=false,(k*step+.7)*1000)}catch(e){}}
+document.getElementById('vs').onchange=e=>{vSel=voices[e.target.value];say('Hola, esta es mi nueva voz.')};
+const gnd=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShadowMaterial({opacity:.28}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;scene.add(gnd);
+[cat,bowl,mouse].forEach(g=>g.traverse(o=>{if(o.isMesh)o.castShadow=true}));
+function setColor(h){blue.color.set('#'+h);light.color.copy(blue.color).lerp(new THREE.Color(1,1,1),.3)}
+const cp=document.getElementById('cp');
+cp.oninput=e=>setColor(e.target.value.slice(1));
+cp.onchange=()=>{wake(false);setEmo('love',4);say('¡Me encanta mi nuevo color!')};
+placeCam();tick();
+setTimeout(()=>say('¡Hola! Soy Miko, tu gato robot. Usa los botones para jugar conmigo.',false),600);
+</script>
+</body></html>

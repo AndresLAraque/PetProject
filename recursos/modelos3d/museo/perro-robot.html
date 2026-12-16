@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bolt, el perro robot</title>
+<style>
+:root{--bg:#e9eef3;--panel:#f7f9fb;--stage:#dde6ee;--ink:#14212e;--ink2:#51606f;--line:#c3cfda;--accent:#e8590c;--accent-ink:#ffffff;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f161d;--panel:#17212b;--stage:#1d2a36;--ink:#e8eef4;--ink2:#9fb0c0;--line:#2b3b4a;--accent:#ff8a3d;--accent-ink:#1a0e05;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f161d;--panel:#17212b;--stage:#1d2a36;--ink:#e8eef4;--ink2:#9fb0c0;--line:#2b3b4a;--accent:#ff8a3d;--accent-ink:#1a0e05;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.5}
+main{max-width:960px;margin:0 auto;padding:clamp(16px,4vw,40px)}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:0 0 8px;font-weight:700;letter-spacing:-0.01em}
+.lead{margin:0 0 20px;color:var(--ink2);max-width:62ch;font-size:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+#wrap{position:relative;width:100%;height:clamp(340px,62vh,560px);background:var(--stage);border-radius:10px;overflow:hidden;touch-action:none;cursor:grab}
+#c{width:100%;height:100%;display:block}
+#st{margin:12px 4px 10px;min-height:24px;font-size:15px;color:var(--ink2)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink2)}
+button:active{transform:scale(0.98)}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.tips{margin:16px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px 24px;color:var(--ink2);font-size:14px}
+.tips b{color:var(--ink);font-weight:600}
+#nogl{display:none;padding:24px;color:var(--ink2)}
+</style>
+</head>
+<body>
+<main>
+<h1>Bolt, el perro robot</h1>
+<p class="lead">Bolt vive con su dueño robot. Dale órdenes con los botones o toca la escena para jugar con ellos.</p>
+<div class="card">
+<div id="wrap"><canvas id="c" aria-label="Escena 3D de un perro robot y su dueño robot" role="img"></canvas></div>
+<p id="nogl">Tu navegador no pudo cargar la escena 3D. Revisa tu conexión a internet e intenta de nuevo.</p>
+<p id="st" role="status" aria-live="polite">Toca al perro, a su dueño o al suelo.</p>
+<div class="btns">
+<button data-c="come">Ven aquí</button>
+<button data-c="sit">Siéntate</button>
+<button data-c="paw">Dame la pata</button>
+<button data-c="ball" class="main">Lanzar pelota</button>
+</div>
+</div>
+<ul class="tips">
+<li><b>Toca al perro</b> y ladra.</li>
+<li><b>Toca a su dueño</b> y te saluda.</li>
+<li><b>Toca el suelo</b> y Bolt camina hasta ahí.</li>
+<li><b>Arrastra</b> para girar la cámara.</li>
+</ul>
+</main>
+<script src="../three.min.js"></script>
+<script>
+if(typeof THREE==='undefined'){document.getElementById('wrap').style.display='none';document.getElementById('nogl').style.display='block'}else{
+const cv=document.getElementById('c'),wrap=document.getElementById('wrap'),st=document.getElementById('st');
+function say(t){st.textContent=t}
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(window.devicePixelRatio,2));
+const S=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,0.1,100);
+let yaw=0.35,rad=12.5,asp=1.6;
+function placeCam(){cam.position.set(0.3+Math.sin(yaw)*rad,4.8,Math.cos(yaw)*rad);cam.lookAt(0.3,1.1,0)}
+S.add(new THREE.AmbientLight(0xffffff,0.75));
+const dl=new THREE.DirectionalLight(0xffffff,0.9);dl.position.set(4,8,6);S.add(dl);
+const dl2=new THREE.DirectionalLight(0x88ccff,0.35);dl2.position.set(-5,3,-4);S.add(dl2);
+function M(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:0.5,roughness:0.45},o||{}))}
+function B(p,w,h,d,m,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);p.add(o);return o}
+function Cy(p,r,l,m,x,y,z,rx){const o=new THREE.Mesh(new THREE.CylinderGeometry(r,r,l,20),m);o.position.set(x,y,z);o.rotation.x=rx||0;p.add(o);return o}
+function Sp(p,r,m,x,y,z){const o=new THREE.Mesh(new THREE.SphereGeometry(r,20,16),m);o.position.set(x,y,z);p.add(o);return o}
+const body=M(0x64748b),dark=M(0x334155),mid=M(0x475569),light=M(0x94a3b8),joint=M(0x1e293b);
+const cyan=M(0x22d3ee,{emissive:0x22d3ee,emissiveIntensity:0.9,metalness:0,roughness:0.3});
+const eyeMat=M(0x22d3ee,{emissive:0x22d3ee,emissiveIntensity:0.9,metalness:0,roughness:0.3});
+const redM=M(0xf87171,{emissive:0xf87171,emissiveIntensity:0.9});
+
+const ground=new THREE.Mesh(new THREE.CircleGeometry(6.5,64),M(0x94a3b8,{metalness:0,roughness:0.95}));
+ground.rotation.x=-Math.PI/2;ground.userData.tag='ground';S.add(ground);
+const ring=new THREE.Mesh(new THREE.RingGeometry(6.3,6.5,64),M(0x64748b,{metalness:0,roughness:0.9}));
+ring.rotation.x=-Math.PI/2;ring.position.y=0.01;S.add(ring);
+
+const dog=new THREE.Group();dog.userData.tag='dog';dog.scale.setScalar(0.7);S.add(dog);
+const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.4,40),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:0.16}));
+shadow.rotation.x=-Math.PI/2;shadow.position.y=0.02;shadow.scale.set(1,0.55,1);dog.add(shadow);
+const torso=new THREE.Group();dog.add(torso);
+B(torso,2.5,0.8,1.0,body,0,1.75,0);B(torso,2.3,0.12,0.85,light,0,2.2,0);B(torso,0.6,0.35,1.02,joint,0,1.7,0);
+Sp(torso,0.07,cyan,-0.15,1.7,0.52);Sp(torso,0.07,M(0x4ade80,{emissive:0x4ade80,emissiveIntensity:0.8}),0,1.7,0.52);Sp(torso,0.07,M(0xfbbf24,{emissive:0xfbbf24,emissiveIntensity:0.8}),0.15,1.7,0.52);
+B(torso,0.05,0.8,1.04,dark,-0.55,1.75,0);B(torso,0.05,0.8,1.04,dark,0.55,1.75,0);
+B(torso,0.5,0.3,0.7,mid,1.35,1.95,0).rotation.z=-0.5;
+const tail=new THREE.Group();tail.position.set(-1.25,2.0,0);torso.add(tail);
+Cy(tail,0.035,0.9,joint,-0.3,0.3,0,0).rotation.z=0.9;
+const tball=Sp(tail,0.1,redM,-0.65,0.66,0);
+const head=new THREE.Group();head.position.set(1.7,2.35,0);torso.add(head);
+B(head,0.85,0.7,0.8,body,0,0,0);B(head,0.85,0.12,0.8,light,0,0.33,0);
+B(head,0.6,0.36,0.52,mid,0.65,-0.12,0);B(head,0.14,0.14,0.2,joint,0.98,-0.02,0);B(head,0.5,0.04,0.4,joint,0.7,-0.3,0);
+[-1,1].forEach(s=>{Sp(head,0.17,joint,0.3,0.1,s*0.34);Sp(head,0.11,eyeMat,0.38,0.1,s*0.34);
+const ear=B(head,0.1,0.38,0.2,dark,-0.15,0.5,s*0.28);ear.rotation.x=s*0.25;Cy(head,0.1,0.14,joint,-0.2,0,s*0.43,Math.PI/2)});
+Cy(head,0.025,0.5,joint,-0.05,0.58,0,0);Sp(head,0.06,redM,-0.05,0.85,0);
+const legs=[];
+function leg(x,z,ph){const h=new THREE.Group();h.position.set(x,1.45,z);dog.add(h);
+Cy(h,0.19,0.34,joint,0,0,0,Math.PI/2);B(h,0.26,0.7,0.26,mid,0,-0.35,0);
+const k=new THREE.Group();k.position.y=-0.7;h.add(k);
+Cy(k,0.15,0.3,joint,0,0,0,Math.PI/2);B(k,0.2,0.62,0.2,dark,0,-0.31,0);B(k,0.44,0.12,0.3,joint,0.07,-0.66,0);
+legs.push({h,k,ph,x0:x,rear:x<0,paw:(x>0&&z>0)})}
+leg(0.85,0.46,0);leg(-0.85,-0.46,0);leg(0.85,-0.46,Math.PI);leg(-0.85,0.46,Math.PI);
+
+const OW={x:-3.8,z:0};
+const own=new THREE.Group();own.position.set(OW.x,0,OW.z);own.userData.tag='owner';S.add(own);
+const ow=M(0xcbd5e1),oa=M(0xf97316),od=M(0x1e293b),om=M(0x64748b);
+[-1,1].forEach(s=>{B(own,0.5,0.15,0.35,od,0.1,0.075,s*0.3);B(own,0.22,0.85,0.22,om,0,0.575,s*0.3)});
+B(own,0.5,0.25,0.95,od,0,1.1,0);B(own,0.7,0.8,1.0,ow,0,1.55,0);B(own,0.04,0.42,0.55,od,0.36,1.58,0);
+Sp(own,0.07,cyan,0.39,1.7,-0.15);Sp(own,0.07,M(0x4ade80,{emissive:0x4ade80,emissiveIntensity:0.8}),0.39,1.7,0);Sp(own,0.07,oa,0.39,1.7,0.15);
+Cy(own,0.12,0.2,od,0,2.02,0,0);
+const ohead=new THREE.Group();ohead.position.set(0,2.35,0);own.add(ohead);
+B(ohead,0.62,0.5,0.62,ow,0,0,0);B(ohead,0.05,0.16,0.5,od,0.32,0.05,0);B(ohead,0.02,0.07,0.38,cyan,0.345,0.05,0);
+Cy(ohead,0.025,0.35,od,0,0.42,0,0);Sp(ohead,0.07,oa,0,0.62,0);
+[-1,1].forEach(s=>Cy(ohead,0.1,0.1,oa,0,0,s*0.36,Math.PI/2));
+function arm(z){const sh=new THREE.Group();sh.position.set(0,1.8,z);own.add(sh);
+Sp(sh,0.16,od,0,0,0);B(sh,0.18,0.5,0.18,ow,0,-0.25,0);
+const el=new THREE.Group();el.position.y=-0.5;sh.add(el);
+Sp(el,0.12,od,0,0,0);B(el,0.16,0.45,0.16,om,0,-0.225,0);
+const hand=Sp(el,0.13,oa,0,-0.5,0);return{sh,el,hand}}
+const aR=arm(0.62),aL=arm(-0.62);
+
+const ballMesh=Sp(S,0.2,M(0xfacc15,{emissive:0xfacc15,emissiveIntensity:0.35,metalness:0,roughness:0.5}),0,1,0);
+const Bl={state:'hand',vx:0,vy:0,vz:0,tx:0,tz:0,n:0};
+const D={x:2.5,z:0.8,hd:Math.PI,m:0,s:0,p:0,dip:0,ph:0,wagT:0,happy:0,bark:0,flash:0,mode:'idle',tx:0,tz:0,timer:0,moving:false,spd:0,fc:false};
+const O={mode:'idle',timer:0,t:0,released:false};
+const P={rz:.05,rx:-.08,re:.1,lz:.05,lx:.08,le:.1};
+const OS={x:-1.25,z:0},REACH=1.75,v3=new THREE.Vector3();
+function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;return d}
+function goTo(tx,tz,sp,dt,stop){const dx=tx-D.x,dz=tz-D.z,d=Math.hypot(dx,dz);if(d<stop)return true;
+const want=Math.atan2(-dz,dx),df=angDiff(D.hd,want);D.hd+=Math.sign(df)*Math.min(Math.abs(df),6*dt);
+if(Math.abs(df)<0.6){const s=Math.min(sp*dt,d);D.x+=dx/d*s;D.z+=dz/d*s;D.moving=true;D.spd=sp}return false}
+function faceTo(px,pz,dt){const want=Math.atan2(-(pz-D.z),px-D.x),df=angDiff(D.hd,want);D.hd+=Math.sign(df)*Math.min(Math.abs(df),5*dt);return Math.abs(df)<0.06}
+function mouthPos(){dog.updateMatrixWorld(true);return head.localToWorld(v3.set(1.05,-0.22,0))}
+function cancelFetch(){if(Bl.state==='mouth'){const p=mouthPos();ballMesh.position.set(p.x,0.2,p.z);Bl.state='ground'}
+if(O.mode==='shake'||(O.mode==='throw'&&!O.released))O.mode='idle'}
+function cmd(c){cancelFetch();D.flash=0.4;
+if(c==='come'){D.mode='come';say('Ven aquí')}
+else if(c==='sit'){D.mode='sit';say('Siéntate')}
+else if(c==='paw'){D.mode='paw1';D.timer=0;say('Dame la pata')}
+else if(c==='ball'){Bl.state='hand';Bl.n=0;O.mode='throw';O.timer=0;O.released=false;D.mode='throwwait';D.timer=0;say('¡A buscar la pelota!')}}
+function launch(){aR.hand.getWorldPosition(v3);ballMesh.position.copy(v3);
+const tx=0.5+Math.random()*4.3,tz=(Math.random()*2-1)*3,T=1.1;
+Bl.tx=tx;Bl.tz=tz;Bl.vx=(tx-v3.x)/T;Bl.vz=(tz-v3.z)/T;Bl.vy=(0.2-v3.y+0.5*9.8*T*T)/T;Bl.n=0;Bl.state='fly';O.released=true}
+function dogUpdate(dt){
+D.moving=false;D.spd=0;let wS=0,wP=0,wD=0;const m=D.mode;
+if(m==='goto'){if(goTo(D.tx,D.tz,3.4,dt,0.1)){D.mode='idle';D.happy=0.8}}
+else if(m==='come'){if(goTo(OS.x,OS.z,3.8,dt,0.1))D.mode='comeface'}
+else if(m==='comeface'){if(faceTo(OW.x,OW.z,dt)){D.mode='idle';D.happy=2.5;D.flash=0.5;say('Bolt está con su dueño')}}
+else if(m==='sit'){D.fc=faceTo(OW.x,OW.z,dt);wS=D.fc?1:0;D.happy=Math.max(D.happy,0.4)}
+else if(m==='paw1'){if(goTo(OS.x,OS.z,3.8,dt,0.1))D.mode='paw2'}
+else if(m==='paw2'){if(faceTo(OW.x,OW.z,dt)){D.mode='paw3';D.timer=0}}
+else if(m==='paw3'){wS=1;if(D.s>0.9){wP=1;O.mode='shake';D.timer+=dt;D.happy=1;if(D.timer>4){O.mode='idle';D.mode='sit'}}}
+else if(m==='throwwait'){if(Bl.state==='fly'){D.timer+=dt;if(D.timer>0.15)D.mode='chase'}}
+else if(m==='chase'){const fl=Bl.state==='fly';const tx=fl?Bl.tx:ballMesh.position.x,tz=fl?Bl.tz:ballMesh.position.z;
+if(goTo(tx,tz,5.2,dt,REACH)&&Bl.state==='ground'){D.mode='grab';D.timer=0}}
+else if(m==='grab'){D.timer+=dt;wD=1;if(D.timer>0.35)Bl.state='mouth';if(D.timer>0.6)D.mode='return'}
+else if(m==='return'){if(goTo(OS.x,OS.z,4.2,dt,0.1))D.mode='retface'}
+else if(m==='retface'){if(faceTo(OW.x,OW.z,dt)){D.mode='drop';D.timer=0}}
+else if(m==='drop'){D.timer+=dt;if(D.timer>0.3&&Bl.state==='mouth'){const p=mouthPos();ballMesh.position.set(p.x,0.2,p.z);Bl.state='ground';O.mode='cheer';O.timer=0;D.happy=3;D.flash=0.6;say('¡Buen perro!')}if(D.timer>1)D.mode='idle'}
+const k=1-Math.exp(-dt*8);D.s+=(wS-D.s)*k;D.p+=(wP-D.p)*k;D.dip+=(wD-D.dip)*k;D.m+=((D.moving?1:0)-D.m)*(1-Math.exp(-dt*10));
+D.ph+=D.spd*dt*2.4;D.happy=Math.max(0,D.happy-dt);D.bark=Math.max(0,D.bark-dt);D.flash=Math.max(0,D.flash-dt);
+const hp=Math.min(1,D.happy);D.wagT+=dt*(8+8*hp);
+const jump=D.bark>0?0.28*Math.sin(Math.PI*(1-D.bark/0.6)):0;
+dog.position.set(D.x,jump,D.z);dog.rotation.y=D.hd;
+const amp=0.5*D.m*(1-D.s);
+legs.forEach(l=>{const a=D.ph+l.ph;let hz=Math.sin(a)*amp,kz=-(0.5+0.5*Math.cos(a))*0.75*D.m*(1-D.s);
+if(l.rear){hz+=1.4*D.s;kz+=-2.2*D.s;l.h.position.y=1.45-0.8*D.s;l.h.position.x=l.x0-0.2*D.s}
+if(l.paw){hz+=1.7*D.p;kz+=-0.2*D.p}
+l.h.rotation.z=hz;l.k.rotation.z=kz});
+torso.rotation.z=0.5*D.s;torso.position.y=-0.6*D.s+Math.abs(Math.sin(D.ph))*0.05*D.m;
+head.rotation.z=-0.35*D.s-0.6*D.dip+0.3*Math.max(0,Math.sin(D.bark*22))*(D.bark>0?1:0);
+tail.rotation.x=Math.sin(D.wagT)*(0.25+0.65*hp);
+const c=D.flash>0?0x4ade80:0x22d3ee;eyeMat.emissive.setHex(c);eyeMat.color.setHex(c);
+tball.material.emissiveIntensity=0.5+0.5*Math.abs(Math.sin(D.wagT*0.3))}
+function ownerUpdate(dt){
+O.t+=dt;O.timer+=dt;const m=O.mode;
+if(m==='shake'&&D.mode!=='paw3')O.mode='idle';
+if(m==='throw'){if(!O.released&&O.timer>0.5)launch();if(O.timer>1.0)O.mode='idle'}
+if((m==='wave'&&O.timer>1.8)||(m==='cheer'&&O.timer>1.6))O.mode='idle';
+const T={rz:.05,rx:-.08,re:.1,lz:.05,lx:.08,le:.1};let f=8;const mm=O.mode;
+if(Bl.state==='hand'&&mm==='idle'){T.rz=0.4;T.re=1.2}
+if(mm==='wave'){T.rx=-2.5;T.rz=0;T.re=Math.sin(O.t*9)*0.5}
+if(mm==='cheer'){T.rx=-2.7;T.lx=2.7;T.rz=0;T.lz=0;T.re=0.2;T.le=0.2}
+if(mm==='shake'){T.lz=0.7;T.lx=-0.12;T.le=0.5+(D.p>0.7?Math.sin(O.t*10)*0.12:0)}
+if(mm==='throw'){f=20;const ot=O.timer;if(ot<0.35){T.rz=-1.3;T.re=0.2}else if(ot<0.6){T.rz=2.7;T.re=0.1}else{T.rz=1.0;T.re=0.3}}
+const kk=1-Math.exp(-dt*f);for(const q in T)P[q]+=(T[q]-P[q])*kk;
+aR.sh.rotation.x=P.rx;aR.sh.rotation.z=P.rz;aR.el.rotation.z=P.re;
+aL.sh.rotation.x=P.lx;aL.sh.rotation.z=P.lz;aL.el.rotation.z=P.le;
+const dx=D.x-OW.x,dz=D.z-OW.z;const want=Math.max(-1,Math.min(1,Math.atan2(-dz,dx)));
+ohead.rotation.y+=(want-ohead.rotation.y)*(1-Math.exp(-dt*5));
+own.position.y=(mm==='cheer'?Math.abs(Math.sin(O.t*10))*0.12:0)+Math.sin(O.t*2)*0.01}
+function ballUpdate(dt){
+if(Bl.state==='hand'){aR.hand.getWorldPosition(v3);ballMesh.position.copy(v3)}
+else if(Bl.state==='fly'){Bl.vy-=9.8*dt;const p=ballMesh.position;p.x+=Bl.vx*dt;p.y+=Bl.vy*dt;p.z+=Bl.vz*dt;
+if(p.y<=0.2&&Bl.vy<0){p.y=0.2;if(Bl.n<2){Bl.vy=-Bl.vy*0.4;Bl.vx*=0.6;Bl.vz*=0.6;Bl.n++}else Bl.state='ground'}}
+else if(Bl.state==='mouth'){const p=mouthPos();ballMesh.position.copy(p)}}
+function size(){const w=wrap.clientWidth,h=wrap.clientHeight;R.setSize(w,h,false);asp=w/h;cam.aspect=asp;rad=12.5*Math.max(1,1.55/asp);cam.updateProjectionMatrix()}
+size();window.addEventListener('resize',size);
+const ray=new THREE.Raycaster(),nd=new THREE.Vector2();
+function tagOf(o){while(o){if(o.userData&&o.userData.tag)return o.userData.tag;o=o.parent}return null}
+function pick(e){const r=cv.getBoundingClientRect();nd.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+ray.setFromCamera(nd,cam);const hits=ray.intersectObjects([dog,own,ground],true);if(!hits.length)return;
+const tg=tagOf(hits[0].object);
+if(tg==='dog'){D.bark=0.6;D.flash=0.5;D.happy=Math.max(D.happy,1.5);say('¡Guau, guau!')}
+else if(tg==='owner'){O.mode='wave';O.timer=0;D.happy=Math.max(D.happy,1);say('Su dueño te saluda')}
+else if(tg==='ground'){cancelFetch();let x=hits[0].point.x,z=hits[0].point.z;const r=Math.hypot(x,z);if(r>5.2){x*=5.2/r;z*=5.2/r}if(x<-2.4)x=-2.4;
+D.tx=x;D.tz=z;D.mode='goto';D.flash=0.3;say('Bolt va hacia allá')}}
+let down=false,moved=false,sx=0,sy=0,lx=0;
+wrap.addEventListener('pointerdown',e=>{down=true;moved=false;sx=lx=e.clientX;sy=e.clientY;wrap.setPointerCapture(e.pointerId)});
+wrap.addEventListener('pointermove',e=>{if(!down)return;if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)>6){moved=true;wrap.style.cursor='grabbing'}
+if(moved){yaw-=(e.clientX-lx)*0.008}lx=e.clientX});
+wrap.addEventListener('pointerup',e=>{if(down&&!moved)pick(e);down=false;wrap.style.cursor='grab'});
+wrap.addEventListener('pointercancel',()=>{down=false;wrap.style.cursor='grab'});
+document.querySelectorAll('button[data-c]').forEach(b=>b.addEventListener('click',()=>cmd(b.dataset.c)));
+let last=performance.now();
+function loop(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+dogUpdate(dt);ownerUpdate(dt);placeCam();S.updateMatrixWorld(true);ballUpdate(dt);R.render(S,cam);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>

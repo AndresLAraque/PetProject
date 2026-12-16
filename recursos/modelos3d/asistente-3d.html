@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Chad 3D</title>
+<meta name="claude:search" content="Modelo 3D interactivo del robot de escritorio Chad, blanco con detalles turquesa, cara negra y ojos azules brillantes. Se puede girar arrastrando, acercar con la rueda y hacer que salude. Lleva sombrero de vaquero y tiene un chat para hablar con él. Fondo transparente.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--fg:#1d2b2e;--btn:rgba(255,255,255,.75);--bd:rgba(29,43,46,.18);--panel:rgba(255,255,255,.95);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--fg:#e6f2f1;--btn:rgba(30,40,42,.7);--bd:rgba(230,242,241,.25);--panel:rgba(24,32,34,.95)}}
+:root[data-theme="dark"]{--fg:#e6f2f1;--btn:rgba(30,40,42,.7);--bd:rgba(230,242,241,.25);--panel:rgba(24,32,34,.95)}
+html,body{height:100%;margin:0;background:transparent;overflow:hidden;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--fg)}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+#c:active{cursor:grabbing}
+.ui{position:fixed;left:0;right:0;bottom:calc(14px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+.row{display:flex;gap:10px;pointer-events:auto}
+button{font:inherit;font-size:15px;color:var(--fg);background:var(--btn);border:1px solid var(--bd);border-radius:999px;padding:9px 20px;cursor:pointer;backdrop-filter:blur(6px)}
+button[aria-pressed="true"]{background:#5fd0c6;color:#06302d;border-color:#5fd0c6}
+button:focus-visible{outline:3px solid #2aa99d;outline-offset:2px}
+.hint{font-size:13px;opacity:.7}
+.panel{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom,0px));width:min(350px,calc(100vw - 28px));height:min(52vh,400px);display:flex;flex-direction:column;background:var(--panel);color:var(--fg);border:1px solid var(--bd);border-radius:18px;box-shadow:0 8px 30px rgba(0,0,0,.18);overflow:hidden}
+.panel[hidden]{display:none}
+.panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--bd)}
+.panel header button{padding:2px 10px;font-size:20px;line-height:1.2}
+.log{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px}
+.msg{max-width:85%;padding:8px 12px;border-radius:14px;font-size:15px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot{align-self:flex-start;background:rgba(95,208,198,.28)}
+.msg.me{align-self:flex-end;background:#5fd0c6;color:#06302d}
+.compose{display:flex;gap:8px;padding:10px;border-top:1px solid var(--bd)}
+.compose input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 12px;border-radius:999px;border:1px solid var(--bd);background:transparent;color:var(--fg)}
+.compose button{padding:9px 16px}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Modelo 3D del robot Chad"></canvas>
+<div class="ui">
+  <div class="hint">Arrastra para girar. Rueda o pellizco para acercar.</div>
+</div>
+<script src="./three.min.js"></script>
+<script>
+const cv=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setClearColor(0x000000,0);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(34,1,0.1,100);
+let dist=12.5;
+const target=new THREE.Vector3(0,2.1,0);
+
+// luces
+scene.add(new THREE.HemisphereLight(0xffffff,0xb8c4c8,0.75));
+const key=new THREE.DirectionalLight(0xffffff,0.85);key.position.set(4,7,6);scene.add(key);
+const rim=new THREE.DirectionalLight(0xbff4ee,0.45);rim.position.set(-6,3,-4);scene.add(rim);
+const fill=new THREE.PointLight(0x8fe8ff,0.35,12);fill.position.set(0,3.2,4);scene.add(fill);
+
+// materiales
+const white=new THREE.MeshStandardMaterial({color:0xf6f8fa,roughness:0.28,metalness:0.02});
+const teal=new THREE.MeshStandardMaterial({color:0x62d1c7,roughness:0.3,metalness:0.02});
+const grey=new THREE.MeshStandardMaterial({color:0xc4cad0,roughness:0.45});
+const greyIn=new THREE.MeshStandardMaterial({color:0xe9ecef,roughness:0.4});
+const black=new THREE.MeshStandardMaterial({color:0x05070b,roughness:0.08,metalness:0.4});
+const eyeMat=new THREE.MeshBasicMaterial({color:0x35d8ff});
+const glowMat=new THREE.MeshBasicMaterial({color:0x35d8ff,transparent:true,opacity:0.22,depthWrite:false});
+
+function ell(rx,ry,rz,mat,w=64,h=48){const m=new THREE.Mesh(new THREE.SphereGeometry(1,w,h),mat);m.scale.set(rx,ry,rz);return m}
+// parche sobre la superficie de un elipsoide (polo orientado hacia "tilt" desde el frente)
+function patch(r,theta,tilt,sx,sy,sz,mat,phi=0){
+  const g=new THREE.SphereGeometry(r,64,32,0,Math.PI*2,0,theta);
+  g.rotateX(Math.PI/2-tilt);g.rotateY(phi);g.scale(sx,sy,sz);
+  return new THREE.Mesh(g,mat);
+}
+
+const root=new THREE.Group();scene.add(root);
+
+// burbuja
+const bubble=new THREE.Mesh(new THREE.SphereGeometry(2.95,64,48),new THREE.ShaderMaterial({
+ transparent:true,depthWrite:false,side:THREE.FrontSide,
+ vertexShader:'varying vec3 n;varying vec3 v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+ fragmentShader:'varying vec3 n;varying vec3 v;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.6);vec3 c=mix(vec3(.35,.85,1.),vec3(1.,.55,.9),n.y*.5+.5);c=mix(c,vec3(.7,1.,.8),n.x*.5+.5)*.9;gl_FragColor=vec4(c+f*.3,f*.85+.05);}'
+}));
+bubble.position.y=2.1;bubble.renderOrder=10;scene.add(bubble);
+(function(){
+  const c=document.createElement('canvas');c.width=128;c.height=64;
+  const x=c.getContext('2d');x.translate(64,32);x.scale(1,.5);
+  const g=x.createRadialGradient(0,0,0,0,0,62);g.addColorStop(0,'rgba(255,255,255,.85)');g.addColorStop(1,'rgba(255,255,255,0)');
+  x.fillStyle=g;x.beginPath();x.arc(0,0,62,0,7);x.fill();
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,rotation:0.7}));
+  s.scale.set(1.2,0.6,1);s.position.set(-1.45,3.84,1.8);s.renderOrder=11;scene.add(s);
+})();
+
+// cuerpo
+const body=ell(1.0,1.2,0.95,white);body.position.y=1.32;root.add(body);
+const bib=patch(1,0.85,0.75,1.012,1.212,0.962,teal);bib.position.y=1.32;root.add(bib);
+const drip=patch(1,0.27,0.28,1.016,1.216,0.966,teal);drip.position.y=1.32;root.add(drip);
+const drip2=patch(1,0.2,0.5,1.016,1.216,0.966,teal,0);drip2.position.y=1.32;drip2.rotation.y=-0.55;root.add(drip2);
+// texto Eilik
+(function(){
+  const c=document.createElement('canvas');c.width=256;c.height=96;
+  const x=c.getContext('2d');x.fillStyle='#14181c';x.font='600 58px "Trebuchet MS",Arial,sans-serif';
+  x.textAlign='center';x.textBaseline='middle';x.fillText('Chad',128,50);
+  const t=new THREE.CanvasTexture(c);t.anisotropy=8;
+  const p=new THREE.Mesh(new THREE.PlaneGeometry(0.62,0.23),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
+  p.position.set(0.12,1.55,1.0);p.rotation.x=-0.04;root.add(p);
+})();
+// micrófono
+const mic=new THREE.Mesh(new THREE.CircleGeometry(0.03,16),new THREE.MeshBasicMaterial({color:0x555d66}));
+mic.position.set(-0.28,1.0,0.94);mic.rotation.y=-0.25;root.add(mic);
+
+// cabeza
+const head=new THREE.Group();head.position.set(0,3.12,0);root.add(head);
+head.add(ell(1.18,1.0,1.05,white,72,56));
+const cap=patch(1,0.5,-0.05,1.2,1.015,1.07,teal);cap.rotation.x=0;head.add(cap);
+const face2=ell(0.86,0.64,0.31,white);face2.scale.set(0.9,0.7,0.2);face2.visible=false;head.add(face2);
+// ojos
+const face=ell(0.9,0.66,0.3,black);face.position.set(0,-0.03,0.86);head.add(face);
+const eyes=new THREE.Group();head.add(eyes);
+function eye(sx){
+  const g=new THREE.Group();
+  const e=new THREE.Mesh(new THREE.CircleGeometry(1,40),eyeMat);e.scale.set(0.21,0.2,1);
+  const gl=new THREE.Mesh(new THREE.CircleGeometry(1,40),glowMat);gl.scale.set(0.3,0.28,1);gl.position.z=-0.004;
+  g.add(gl,e);g.position.set(sx*0.3,-0.03,1.2);g.rotation.y=sx*0.25;g.rotation.z=-sx*0.08;
+  return g;
+}
+const eL=eye(-1),eR=eye(1);eyes.add(eL,eR);
+// orejas
+[-1,1].forEach(s=>{
+  const o=new THREE.Mesh(new THREE.CylinderGeometry(0.38,0.38,0.14,48),grey);
+  o.rotation.z=Math.PI/2;o.position.set(s*1.2,-0.02,0);head.add(o);
+  const i=new THREE.Mesh(new THREE.CylinderGeometry(0.26,0.26,0.05,48),greyIn);
+  i.rotation.z=Math.PI/2;i.position.set(s*1.275,-0.02,0);head.add(i);
+});
+
+// sombrero vaquero
+const hat=new THREE.Group();
+(function(){
+  const pts=[[0,.64],[.22,.655],[.44,.62],[.58,.54],[.65,.4],[.68,.2],[.7,.06],[.95,.02],[1.3,0],[1.62,.04]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const g=new THREE.LatheGeometry(pts,72);
+  const pa=g.attributes.position;
+  for(let i=0;i<pa.count;i++){
+    const x=pa.getX(i),z=pa.getZ(i);let y=pa.getY(i);const r=Math.hypot(x,z);
+    if(r>.72)y+=(r-.72)*.34*((x*x-z*z)/(r*r));
+    if(r<.66&&y>.5)y-=.1*Math.max(0,1-Math.abs(x)/.32);
+    pa.setY(i,y);
+  }
+  g.computeVertexNormals();
+  hat.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:0x8d5a2b,roughness:.85,side:THREE.DoubleSide})));
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(.69,.695,.12,48,1,true),new THREE.MeshStandardMaterial({color:0x3b2416,roughness:.6,side:THREE.DoubleSide}));
+  band.position.y=.17;hat.add(band);
+  const bk=new THREE.Mesh(new THREE.BoxGeometry(.14,.1,.03),new THREE.MeshStandardMaterial({color:0xe3b341,metalness:.8,roughness:.3}));
+  bk.position.set(0,.17,.7);hat.add(bk);
+})();
+hat.position.set(0,.8,.02);hat.rotation.x=-.1;hat.scale.setScalar(.95);head.add(hat);
+
+// brazos
+function arm(len,r){
+  const g=new THREE.Group();
+  const w=new THREE.Group();
+  const cyl=new THREE.Mesh(new THREE.CylinderGeometry(r,r*0.9,len,32),white);cyl.position.y=len/2;
+  const a=new THREE.Mesh(new THREE.SphereGeometry(r,32,24),white);
+  const b=new THREE.Mesh(new THREE.SphereGeometry(r*0.9,32,24),white);b.position.y=len;
+  w.add(cyl,a,b);
+  const tl=new THREE.Mesh(new THREE.CylinderGeometry(r*0.62,r*0.56,len*0.85,24),teal);tl.position.set(0,len*0.52,r*0.55);
+  const tt=new THREE.Mesh(new THREE.SphereGeometry(r*0.56,24,16),teal);tt.position.set(0,len*0.95,r*0.55);
+  w.add(tl,tt);
+  w.scale.z=0.7;g.add(w);return g;
+}
+const armL=arm(1.45,0.27);armL.position.set(-1.3,1.95,0.05);root.add(armL);
+const armR=arm(1.3,0.27);armR.position.set(1.3,1.95,0.05);root.add(armR);
+armR.rotation.z=Math.PI+0.3;
+
+// cinturón y revólver
+const leather=new THREE.MeshStandardMaterial({color:0x4a2c17,roughness:.7});
+const steel=new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.35,metalness:.5});
+const woodM=new THREE.MeshStandardMaterial({color:0x7a4322,roughness:.6});
+const gold2=new THREE.MeshStandardMaterial({color:0xe3b341,metalness:.8,roughness:.3});
+const belt=new THREE.Mesh(new THREE.CylinderGeometry(.99,.95,.16,64,1,true),new THREE.MeshStandardMaterial({color:0x4a2c17,roughness:.7,side:THREE.DoubleSide}));
+belt.scale.z=.96;belt.position.y=1.0;root.add(belt);
+const buckle=new THREE.Mesh(new THREE.BoxGeometry(.24,.2,.05),gold2);buckle.position.set(0,1.0,.95);root.add(buckle);
+function makeGun(){
+  const g=new THREE.Group();
+  const bar=new THREE.Mesh(new THREE.CylinderGeometry(.045,.05,.58,16),steel);bar.rotation.z=Math.PI/2;bar.position.set(.34,.07,0);g.add(bar);
+  const dr=new THREE.Mesh(new THREE.CylinderGeometry(.11,.11,.17,20),steel);dr.rotation.x=Math.PI/2;dr.position.set(.07,.05,0);g.add(dr);
+  const gr=new THREE.Mesh(new THREE.BoxGeometry(.13,.32,.1),woodM);gr.position.set(-.1,-.14,0);gr.rotation.z=-.3;g.add(gr);
+  const hm=new THREE.Mesh(new THREE.BoxGeometry(.05,.1,.04),steel);hm.position.set(-.07,.15,0);hm.rotation.z=.5;g.add(hm);
+  return g;
+}
+const holster=new THREE.Group();holster.position.set(.66,.78,.72);holster.rotation.y=.7;root.add(holster);
+const pouch=new THREE.Mesh(new THREE.BoxGeometry(.3,.5,.3),leather);pouch.position.y=-.04;holster.add(pouch);
+const hTilt=new THREE.Group(),hYaw=new THREE.Group(),holsterGun=makeGun();
+holsterGun.rotation.z=-Math.PI/2;hYaw.rotation.y=-Math.PI/2;hTilt.rotation.x=.5;hTilt.position.y=.2;
+hYaw.add(holsterGun);hTilt.add(hYaw);holster.add(hTilt);
+const handGun=makeGun();handGun.rotation.z=Math.PI/2;handGun.position.set(0,1.3,.12);handGun.scale.setScalar(1.15);handGun.visible=false;armR.add(handGun);
+const flash=new THREE.Mesh(new THREE.SphereGeometry(.2,12,12),new THREE.MeshBasicMaterial({color:0xffd24a,transparent:true,opacity:.95}));
+flash.position.set(.75,.07,0);flash.visible=false;handGun.add(flash);
+
+// interacción
+let rotY=0.45,rotX=0.08,drag=false,lx=0,ly=0,pinch=0;
+const ptrs=new Map();
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,e);drag=true;lx=e.clientX;ly=e.clientY});
+cv.addEventListener('pointermove',e=>{
+  mx=(e.clientX/innerWidth)*2-1;my=(e.clientY/innerHeight)*2-1;
+  if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,e);
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(pinch)dist=Math.min(20,Math.max(6,dist*pinch/d));pinch=d;return}
+  rotY+=(e.clientX-lx)*0.008;rotX+=(e.clientY-ly)*0.004;rotX=Math.max(-0.35,Math.min(0.5,rotX));lx=e.clientX;ly=e.clientY;
+});
+['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,e=>{ptrs.delete(e.pointerId);pinch=0;drag=ptrs.size>0}));
+cv.addEventListener('wheel',e=>{e.preventDefault();dist=Math.min(20,Math.max(6,dist*(1+e.deltaY*0.001)))},{passive:false});
+let mx=0,my=0;
+
+function resize(){
+  const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+addEventListener('resize',resize);resize();
+
+let nextBlink=2,blinkT=-1;
+const clock=new THREE.Clock();
+(function loop(){
+  requestAnimationFrame(loop);
+  const t=clock.getElapsedTime();
+  root.rotation.y+=(rotY-root.rotation.y)*0.18;
+  root.rotation.x+=(rotX-root.rotation.x)*0.18;
+  // cabeza sigue el puntero
+  head.rotation.y+=((mx*0.35)-head.rotation.y)*0.06;
+  head.rotation.x+=((my*0.15)-head.rotation.x)*0.06;
+  head.position.y=3.12+Math.sin(t*1.6)*0.02;
+  root.position.y=Math.sin(t*1.3)*0.12;root.rotation.z=Math.sin(t*0.9)*0.025;
+  // saludo permanente (sin mostrar botón)
+  const tzL = 0.7 + Math.sin(t*5)*0.22;
+  const tzR = Math.PI+0.3 + Math.sin(t*1.6)*0.05;
+  armL.rotation.z += (tzL-armL.rotation.z)*0.12;
+  armR.rotation.z += (tzR-armR.rotation.z)*0.12;
+  // parpadeo
+  if(t>nextBlink){blinkT=t;nextBlink=t+2.5+Math.random()*3}
+  let s=1;if(blinkT>0&&t-blinkT<0.16){s=Math.max(0.08,Math.abs((t-blinkT)/0.08-1))}
+  eL.scale.y=eR.scale.y=s;
+  camera.position.set(0,target.y+dist*0.14,dist);camera.lookAt(target);
+  renderer.render(scene,camera);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gatito asistente 3D</title>
+<style>
+  html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent; }
+  body { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+  #c {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: pointer;
+  }
+  .hint {
+    position: fixed;
+    left: 50%;
+    bottom: 8px;
+    transform: translateX(-50%);
+    background: rgba(255,255,255,0.92);
+    color: #44556b;
+    border: 1px solid #dbe5f2;
+    padding: 6px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    pointer-events: none;
+    box-shadow: 0 4px 12px rgba(31,42,68,.12);
+    white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+  <canvas id="c" aria-label="Gatito asistente 3D"></canvas>
+  <div class="hint">Tócalo o acarícialo</div>
+
+<script src="./three.min.js"></script>
+<script>
+(() => {
+  const canvas = document.getElementById('c');
+
+  /* ---------- ESCENA 3D ---------- */
+  const R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  R.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  R.shadowMap.enabled = true;
+
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(32, 1, 0.1, 50);
+  cam.position.set(0, 3.3, 9.0);
+  cam.lookAt(0, 0.95, 0);
+
+  function resize() {
+    const w = canvas.clientWidth || 260;
+    const h = canvas.clientHeight || 260;
+    R.setSize(w, h, false);
+    cam.aspect = w / h;
+    cam.updateProjectionMatrix();
+  }
+  resize();
+  addEventListener('resize', resize);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xb9cfe0, 0.95));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.8);
+  sun.position.set(3, 7, 5);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -4, right: 4, top: 4, bottom: -4, near: 1, far: 20 });
+  scene.add(sun);
+
+  const M = (c, r = 1) => new THREE.MeshStandardMaterial({ color: c, roughness: r });
+  const fur = M(0xE9923F), furD = M(0xC97420), cream = M(0xF9E6C9), pink = M(0xEE8E9E, 0.6), dark = M(0x1d2b3a, 0.3), white = M(0xffffff, 0.4);
+
+  const G = (p, par) => { const g = new THREE.Group(); g.position.set(...p); (par || scene).add(g); return g; };
+  const mesh = (g, m, p = [0,0,0], s = [1,1,1], par) => { const o = new THREE.Mesh(g, m); o.position.set(...p); o.scale.set(...s); o.castShadow = o.receiveShadow = true; (par || scene).add(o); return o; };
+  const sp = (r, m, p, s = [1,1,1], par) => mesh(new THREE.SphereGeometry(r, 32, 24), m, p, s, par);
+
+  // libro abierto
+  const teal = M(0x2F7F79, 0.7), paper = M(0xF7FAFB, 0.9), inkc = M(0xB9CAD4, 0.9);
+  mesh(new THREE.BoxGeometry(3.7, .08, 2.6), teal, [0, .04, 0]);
+  for (const s of [-1, 1]) {
+    const pg = mesh(new THREE.BoxGeometry(1.75, .16, 2.35), paper, [s * .9, .18, 0]);
+    pg.rotation.z = s * .07;
+    for (let i = 0; i < 5; i++) {
+      const ln = mesh(new THREE.BoxGeometry(1.25 - (i % 2) * .3, .004, .035), inkc, [0, .082, -.8 + i * .4], [1,1,1], pg);
+      ln.castShadow = false;
+    }
+  }
+  mesh(new THREE.BoxGeometry(.1, .012, .45), M(0xE0707F, 0.8), [0, .095, 1.45]);
+  const TOP = .23;
+
+  // gatito
+  const cat = G([-.35, TOP, -.1]), body = G([0,0,0], cat);
+  sp(.85, fur, [0, .68, -.1], [1, .8, 1.1], body);
+  sp(.5, cream, [0, .5, .55], [1, 1.1, .7], body);
+  for (const s of [-1, 1]) { sp(.5, fur, [s * .58, .42, -.15], [.9, .85, 1.15], body); sp(.17, cream, [s * .5, .1, .45], [1, .6, 1.5], body); }
+  const leg = new THREE.CylinderGeometry(.13, .12, .6, 16);
+  mesh(leg, fur, [-.3, .32, .6], [1,1,1], body); sp(.15, cream, [-.3, .07, .68], [1, .65, 1.25], body);
+  const pawR = G([.32, .66, .55], body);
+  mesh(leg, fur, [0, -.3, 0], [1,1,1], pawR); sp(.15, cream, [0, -.6, .05], [1, .8, 1.1], pawR);
+
+  const tail = [];
+  for (let i = 0; i < 10; i++) tail.push(sp(.115 - i * .006, i > 7 ? cream : fur, [0,0,0], [1,1,1], body));
+
+  const head = G([0, 1.5, .4], cat); head.scale.setScalar(1.12);
+  sp(.64, fur, [0,0,0], [1.12, .96, 1], head);
+  for (const s of [-1, 1]) {
+    const e = mesh(new THREE.ConeGeometry(.22, .42, 4), fur, [s * .42, .56, -.02], [1,1,.7], head); e.rotation.z = -s * .35;
+    const i = mesh(new THREE.ConeGeometry(.13, .3, 4), pink, [s * .41, .54, .08], [1,1,.4], head); i.rotation.z = -s * .35;
+    const ch = M(0xF4A3A8); ch.transparent = true; ch.opacity = .55; sp(.12, ch, [s * .44, -.12, .5], [1,.6,.3], head);
+    for (let k = 0; k < 3; k++) { const w = mesh(new THREE.CylinderGeometry(.006, .004, .6, 6), white, [s * .55, -.15 + k * .06, .58], [1,1,1], head); w.rotation.z = Math.PI / 2 + s * (k - 1) * .13; }
+  }
+  for (const x of [-.1, 0, .1]) { const st = sp(.05, furD, [x, .5, .37], [.5, 2.4, .3], head); st.rotation.x = -.8; }
+  sp(.26, cream, [0, -.2, .52], [1.25, .8, .85], head);
+  sp(.065, pink, [0, -.1, .7], [1.2, .8, .8], head);
+  const mouth = sp(.075, dark, [0, -.27, .72], [1, .05, .5], head);
+  const eyes = [];
+  for (const s of [-1, 1]) {
+    const eg = G([s * .27, .06, .54], head); eg.rotation.y = s * .35;
+    sp(.17, M(0x4E9A6B, 0.2), [0,0,0], [1, 1.2, .5], eg);
+    const pu = sp(.11, dark, [0,0,.05], [1, 1.25, .5], eg);
+    sp(.045, white, [.06, .08, .1], [1,1,.6], eg);
+    sp(.022, white, [-.05, -.06, .1], [1,1,.6], eg);
+    eyes.push({ eg, pu });
+  }
+
+  // bola de estambre
+  const ball = G([1.2, TOP + .29, .7]);
+  sp(.24, M(0xE0707F, 0.9), [0,0,0], [1,1,1], ball);
+  for (let k = 0; k < 3; k++) { const t = mesh(new THREE.TorusGeometry(.245, .012, 6, 32), M(0xF4A3A8), [0,0,0], [1,1,1], ball); t.rotation.set(k, k * .6, 0); }
+
+  /* ---------- SONIDO (sintetizado, sin archivos) ---------- */
+  let AC = null, purrG = null;
+  const muted = false;
+  function audio() {
+    if (!AC) {
+      AC = new (window.AudioContext || window.webkitAudioContext)();
+      const n = AC.createBuffer(1, AC.sampleRate * 2, AC.sampleRate), d = n.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      const src = AC.createBufferSource(); src.buffer = n; src.loop = true;
+      const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 380;
+      const mod = AC.createGain(); mod.gain.value = .5;
+      const lfo = AC.createOscillator(); lfo.frequency.value = 24;
+      const ld = AC.createGain(); ld.gain.value = .5; lfo.connect(ld); ld.connect(mod.gain);
+      purrG = AC.createGain(); purrG.gain.value = 0;
+      src.connect(lp); lp.connect(mod); mod.connect(purrG); purrG.connect(AC.destination);
+      src.start(); lfo.start();
+    }
+    if (AC.state === 'suspended') AC.resume();
+    return AC;
+  }
+  function setPurr(on) { if (!AC || !purrG) return; purrG.gain.setTargetAtTime(on && !muted ? .6 : 0, AC.currentTime, .2); }
+  function meow() {
+    const a = audio(), t = a.currentTime, r = .9 + Math.random() * .25;
+    const o = a.createOscillator(), f = a.createBiquadFilter(), g = a.createGain();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(520 * r, t);
+    o.frequency.linearRampToValueAtTime(880 * r, t + .18);
+    o.frequency.linearRampToValueAtTime(620 * r, t + .65);
+    f.type = 'bandpass'; f.Q.value = 3;
+    f.frequency.setValueAtTime(1000, t);
+    f.frequency.linearRampToValueAtTime(1700, t + .2);
+    f.frequency.linearRampToValueAtTime(900, t + .65);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(.35, t + .06);
+    g.gain.linearRampToValueAtTime(.25, t + .3);
+    g.gain.linearRampToValueAtTime(0, t + .7);
+    o.connect(f); f.connect(g); g.connect(a.destination); o.start(t); o.stop(t + .75);
+  }
+  function doMeow() { mouthT = .7; if (!muted) meow(); }
+  function heart() {
+    const e = document.createElement('span');
+    e.className = 'heart';
+    e.textContent = ['💗','💖','💕'][Math.floor(Math.random()*3)];
+    e.style.cssText = 'position:absolute;bottom:22%;left:' + (40 + Math.random()*20) + '%;font-size:20px;pointer-events:none;animation:up 1.6s ease-out forwards;';
+    document.body.appendChild(e); setTimeout(() => e.remove(), 1600);
+  }
+
+  // heart animation style
+  const style = document.createElement('style');
+  style.textContent = '@keyframes up{to{transform:translateY(-90px);opacity:0}}';
+  document.head.appendChild(style);
+
+  /* ---------- ANIMACIÓN ---------- */
+  let mx = 0, my = 0;
+  addEventListener('pointermove', e => {
+    const r = canvas.getBoundingClientRect();
+    mx = Math.max(-1, Math.min(1, (e.clientX - r.left - r.width / 2) / (window.innerWidth * .45)));
+    my = Math.max(-1, Math.min(1, (e.clientY - r.top - r.height / 2) / (window.innerHeight * .45)));
+  });
+
+  let mode = 'idle', mt = 0, next = 3, hopT = 0, blink = 0, nextBlink = 2, off = 0, vel = 0, lastS = 0, pet = 0, petting = false, heartT = 0, mouthT = 0, meowT = 25;
+  const clk = new THREE.Clock(), k = (dt, n) => Math.min(1, dt * n);
+
+  (function loop() {
+    requestAnimationFrame(loop);
+    const dt = Math.min(clk.getDelta(), .05), t = clk.elapsedTime;
+    mt += dt; next -= dt;
+    if (next <= 0 && mode === 'idle') { mode = Math.random() < .65 ? 'bat' : 'pounce'; mt = 0; }
+    if ((mode === 'bat' && mt > 3.2) || (mode === 'pounce' && mt > 1.1)) { mode = 'idle'; next = 3 + Math.random() * 3; }
+
+    pet = Math.max(0, pet - dt * .7);
+    if (!petting && pet > .6) { petting = true; setPurr(true); }
+    if (petting && pet < .15) { petting = false; setPurr(false); }
+    if (petting) { mode = 'idle'; next = 3; heartT -= dt; if (heartT <= 0) { heart(); heartT = .35; } }
+
+    meowT -= dt;
+    if (meowT <= 0) { meowT = 20 + Math.random() * 20; if (AC && !muted && !petting) doMeow(); }
+
+    const play = mode !== 'idle';
+    head.rotation.y += ((petting ? 0 : play ? .7 : mx * .9) - head.rotation.y) * k(dt, 6);
+    head.rotation.z += ((petting ? Math.sin(t * 3) * .1 : 0) - head.rotation.z) * k(dt, 6);
+    head.rotation.x += ((petting ? .35 : play ? .5 : my * .45) - head.rotation.x) * k(dt, 6);
+    body.rotation.y += ((play ? .35 : mx * .25) - body.rotation.y) * k(dt, 4);
+    body.scale.y = 1 + Math.sin(t * 2.2) * .015;
+
+    eyes.forEach(e => e.pu.position.set(play ? .03 : mx * .03, play ? -.04 : -my * .03, .05));
+    if (t > nextBlink) { blink = .14; nextBlink = t + 2 + Math.random() * 3; }
+    blink -= dt;
+    eyes.forEach(e => { const tg = petting ? .22 : blink > 0 ? .1 : 1; e.eg.scale.y += (tg - e.eg.scale.y) * k(dt, petting ? 10 : 40); });
+    tail.forEach((s, i) => s.position.set(.25 + Math.sin(t * (petting ? 6 : 3) - i * .55) * .07 * i, .25 + i * .12, -.95 - i * .04));
+
+    // pata y bola
+    const s = Math.sin(mt * 7);
+    if (mode === 'bat') {
+      pawR.rotation.x = -.5 - .4 * Math.max(0, s);
+      pawR.rotation.z = .35 + .35 * Math.max(0, s);
+      if (lastS < .95 && s >= .95) vel = 2.6;
+      lastS = s;
+    } else {
+      pawR.rotation.x *= 1 - k(dt, 8);
+      pawR.rotation.z *= 1 - k(dt, 8);
+    }
+    vel += (-off * 18 - vel * 3) * dt;
+    off += vel * dt;
+    ball.position.x = 1.2 + off;
+    ball.rotation.z = -off / .24;
+
+    // salto
+    let h = 0;
+    if (mode === 'pounce') { const p = mt / 1.1; h = Math.max(0, Math.sin((p - .3) / .7 * Math.PI)) * .55; cat.scale.y = p < .3 ? 1 - .1 * p / .3 : 1; }
+    else cat.scale.y = 1;
+    if (hopT > 0) { hopT -= dt; h += Math.sin((1 - hopT / .5) * Math.PI) * .4; }
+    cat.position.y = TOP + h;
+
+    body.scale.x = 1 + (petting ? Math.sin(t * 60) * .006 : 0);
+    body.rotation.z = petting ? Math.sin(t * 3) * .03 : 0;
+    mouthT = Math.max(0, mouthT - dt);
+    mouth.scale.y += ((mouthT > 0 ? 1.6 : .05) - mouth.scale.y) * k(dt, 20);
+
+    R.render(scene, cam);
+  })();
+
+  /* ---------- INTERACCIÓN ---------- */
+  const rc = new THREE.Raycaster();
+  function hitTest(e) {
+    const r = canvas.getBoundingClientRect();
+    rc.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), cam);
+    return rc.intersectObject(cat, true).length > 0;
+  }
+
+  let sx = 0, sy = 0, lx = null, ly = 0;
+  addEventListener('pointerdown', () => { audio(); }, { once: true });
+  canvas.addEventListener('pointerdown', e => { sx = lx = e.clientX; sy = ly = e.clientY; });
+  canvas.addEventListener('pointermove', e => {
+    if (!hitTest(e)) { lx = null; return; }
+    if (lx !== null) pet = Math.min(2, pet + Math.hypot(e.clientX - lx, e.clientY - ly) * .012);
+    lx = e.clientX; ly = e.clientY;
+  });
+  canvas.addEventListener('pointerleave', () => { lx = null; });
+  canvas.addEventListener('pointerup', e => {
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 8 || !hitTest(e)) return;
+    hopT = .5;
+    doMeow();
+  });
+})();
+</script>
+</body>
+</html>
