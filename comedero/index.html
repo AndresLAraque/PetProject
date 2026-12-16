@@ -150,6 +150,9 @@
 
   function recibirEstado(d) {
     ultimoEstado = Date.now();
+    if (prevPorciones !== null && d.porciones > prevPorciones) avisar('croquetas');
+    if (prevPorciones !== null && d.agua && !prevAgua) avisar('agua');
+    prevPorciones = d.porciones; prevAgua = !!d.agua;
     umbral = d.umbral ?? umbral;
     autoActivo = !!d.auto;
     $('umbral').style.left = (umbral / MAX_CM * 100) + '%';
@@ -177,10 +180,21 @@
     dibujar();
   }
 
+  // Avisa a la pagina contenedora (IA LAB) para que los animales 3D coman o beban.
+  // Se llama por el evento de la placa y tambien al ver cambiar el estado; la pausa evita repetirlo.
+  const ultimoAviso = {};
+  function avisar(accion) {
+    if (!accion) return;
+    const ahora = Date.now();
+    if (ultimoAviso[accion] && ahora - ultimoAviso[accion] < 4000) return;
+    ultimoAviso[accion] = ahora;
+    if (window.parent !== window) window.parent.postMessage({ tipo: 'comedero', accion }, '*');
+  }
+  let prevPorciones = null, prevAgua = false;
+
   function anotarEvento(e) {
     // si la pagina esta dentro de IA LAB, avisarle para que los animales 3D coman o beban
-    const accion = e.tipo === 'porcion' ? 'croquetas' : e.tipo === 'agua' ? 'agua' : null;
-    if (accion && window.parent !== window) window.parent.postMessage({ tipo: 'comedero', accion }, '*');
+    avisar(e.tipo === 'porcion' ? 'croquetas' : e.tipo === 'agua' ? 'agua' : null);
     const texto = e.tipo === 'deteccion' ? 'Se detectó una mascota'
       : e.tipo === 'porcion' ? 'Porción servida (' + (e.origen || '?') + ')'
       : e.tipo === 'agua' ? 'Agua servida (' + (e.origen || '?') + ')' : e.tipo;
