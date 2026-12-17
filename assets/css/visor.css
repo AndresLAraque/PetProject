@@ -71,7 +71,6 @@ model-viewer{
   .viewer-grid,.viewer-tips{grid-template-columns:1fr}
 }
 
-.launch-game{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px;flex-wrap:wrap}
 .hidden{display:none!important}
 
 /* Barra con lo ultimo que hizo el comedero real: queda visible mientras bajas a ver los animales */
