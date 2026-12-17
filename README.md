@@ -17,7 +17,7 @@ assets/js/               router.js, nav.js, un JS por ruta, asistentes.js, comed
 assets/panel-comedero.html  panel MQTT (iframe al final de la ruta Modelos 3D; no es una ruta)
 assets/img/              imágenes en WebP (perros, gatos, vlog)
 assets/modelos3d/        animales y museo 3D (Three.js), en iframes bajo demanda
-assets/juegos/           juegos 3D del equipo (cargan al pulsar «Jugar»)
+assets/juegos/           juegos 3D del equipo (cargan al entrar en la ruta)
 assets/vendor/           mqtt.min.js 5.10.1 local (sin CDN)
 firmware/comedero/       sketch FINAL del ESP8266 (MQTT)     <- el que se sube a la placa
 firmware/pruebas/        arduino_uno (sketch + simulación Tinkercad, probar antes del ESP) y test_servos
