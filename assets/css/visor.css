@@ -73,3 +73,22 @@ model-viewer{
 
 .launch-game{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px;flex-wrap:wrap}
 .hidden{display:none!important}
+
+/* Barra con lo ultimo que hizo el comedero real: queda visible mientras bajas a ver los animales */
+.efecto-comedero{position:sticky;top:76px;z-index:50;margin:12px 0;padding:10px 16px;border-radius:12px;
+  background:#1e293b;color:#e2e8f0;font-weight:700;font-size:.92rem;box-shadow:0 6px 18px rgba(31,42,68,.18);transition:background .3s}
+.efecto-comedero.ok{background:#166534;color:#bbf7d0}
+.efecto-comedero.mal{background:#7f1d1d;color:#fecaca}
+.efecto-comedero.flash{animation:flashComedero 1.2s ease}
+@keyframes flashComedero{0%{transform:scale(1.03);background:#f59e0b;color:#1e293b}100%{transform:scale(1)}}
+.comedero-real{margin:32px 0;border:1px solid #d7deea;border-radius:16px;background:#fff;scroll-margin-top:90px}
+.comedero-real summary{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px 20px;cursor:pointer;list-style:none}
+.comedero-real summary::-webkit-details-marker{display:none}
+.comedero-real summary::after{content:'▾';margin-left:auto;font-size:1.2rem;color:var(--muted);transition:transform .2s}
+.comedero-real[open] summary::after{transform:rotate(180deg)}
+.comedero-real summary strong{font-size:1.15rem}
+.comedero-real summary small{color:var(--muted);font-weight:600}
+.comedero-real[open] summary small{display:none}
+.comedero-real summary .pill{margin:0}
+.comedero-cuerpo{padding:0 20px 24px}
+.comedero-cuerpo>p{margin:0 0 18px;color:var(--muted)}

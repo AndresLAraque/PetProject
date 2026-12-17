@@ -30,9 +30,9 @@ Sensor y servos a 5 V de fuente externa, **GND común** con la NodeMCU. Condensa
 | mqtt.js (web) | 5.10.1 | en `assets/vendor/`, no es del firmware |
 
 ## Sin límites de porciones
-El firmware sirve croquetas y agua **sin tope diario ni espera entre porciones**; solo ignora una orden mientras el servo termina la porción en curso. Una detección = una porción (antirrebote: 2 lecturas con objeto para entrar, 2 sin objeto para salir; lectura cada 200 ms). En modo automático solo se sirven croquetas; el agua va por orden desde la web.
+El firmware sirve croquetas y agua **sin tope diario ni espera entre porciones**; solo ignora una orden mientras el servo termina la porción en curso. Una detección = una porción (antirrebote: 2 lecturas con objeto para entrar, 2 sin objeto para salir; lectura cada 200 ms). En modo automático se sirven croquetas y, si `AGUA_EN_AUTO = true`, agua `RETRASO_AGUA_AUTO` ms después (3 s). El agua también se pide siempre con el botón de la web. Para que el agua sea solo manual, pon `AGUA_EN_AUTO = false`.
 
-Ajustes en `firmware/comedero/comedero.ino`: `DISTANCIA_PRESENCIA` (30 cm), `TIEMPO_CROQUETAS`, `TIEMPO_AGUA`, `TIEMPO_GIRO_90`, `LECTURAS_PARA_CONFIRMAR`, `INTERVALO_MEDIDA`.
+Ajustes en `firmware/comedero/comedero.ino`: `DISTANCIA_PRESENCIA` (30 cm), `TIEMPO_CROQUETAS`, `TIEMPO_AGUA`, `TIEMPO_GIRO_90`, `LECTURAS_PARA_CONFIRMAR`, `INTERVALO_MEDIDA`, `AGUA_EN_AUTO`, `RETRASO_AGUA_AUTO`.
 
 ## Subir el sketch
 1. `python3 scripts/generar_secrets.py` (crea `secrets.h` desde `.env`).

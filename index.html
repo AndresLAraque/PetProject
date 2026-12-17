@@ -23,7 +23,7 @@
         <span>IA <span>LAB</span></span>
       </a>
       <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="navLinks">Menú</button>
-      <ul class="nav-links" id="navLinks"><li><a href="#/" data-nav="inicio">Inicio</a></li><li><a href="#/academia" data-nav="academia">Academia IA</a></li><li><a href="#/petworld" data-nav="petworld">PetWorld</a></li><li><a href="#/modelos-3d" data-nav="modelos-3d">Modelos 3D</a></li><li><a href="#/museo-3d" data-nav="museo-3d">Museo 3D</a></li><li><a href="#/juegos-3d" data-nav="juegos-3d">Juegos 3D</a></li><li><a href="#/comedero" data-nav="comedero">Comedero</a></li><li><a href="#/vlog" data-nav="vlog">Vlog</a></li><li><a href="#/creditos" data-nav="creditos">Créditos</a></li></ul>
+      <ul class="nav-links" id="navLinks"><li><a href="#/" data-nav="inicio">Inicio</a></li><li><a href="#/academia" data-nav="academia">Academia IA</a></li><li><a href="#/petworld" data-nav="petworld">PetWorld</a></li><li><a href="#/modelos-3d" data-nav="modelos-3d">Modelos 3D</a></li><li><a href="#/museo-3d" data-nav="museo-3d">Museo 3D</a></li><li><a href="#/juegos-3d" data-nav="juegos-3d">Juegos 3D</a></li><li><a href="#/vlog" data-nav="vlog">Vlog</a></li><li><a href="#/creditos" data-nav="creditos">Créditos</a></li></ul>
     </div>
   </header>
 
@@ -443,6 +443,8 @@
         <span style="color:var(--muted); font-size:.95rem;">Se mostrarán los 5 modelos interactivos al mismo tiempo.</span>
       </div>
 
+      <div class="efecto-comedero" id="efectoComedero" role="status" aria-live="polite">🐾 Comedero: esperando conexión… (entra al panel de abajo)</div>
+
       <div class="viewer-stage" id="viewerStage">
         <div class="grid viewer-grid">
           <article class="viewer-card">
@@ -516,6 +518,18 @@
           </article>
         </div>
       </div>
+
+      <details class="comedero-real" id="seccionComedero">
+        <summary>
+          <span class="pill">Comedero inteligente</span>
+          <strong>Comedero real conectado</strong>
+          <small>Pulsa para abrir el panel</small>
+        </summary>
+        <div class="comedero-cuerpo">
+          <p>Controla el comedero real desde aquí. Cuando el sensor ultrasónico detecta una mascota y sirve croquetas, o cuando pides agua, los animales de arriba también comen y beben. Lo último que pasó se ve en la barra de arriba.</p>
+          <iframe id="frameComedero" title="Panel del comedero" data-ruta-src="assets/panel-comedero.html" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
+        </div>
+      </details>
 
       <div class="viewer-tips">
         <div class="tip">
@@ -614,19 +628,6 @@
       </p>
     </div>
   </section>
-    </div>
-    <div class="ruta" data-ruta="comedero" data-titulo="Comedero" hidden>
-  <section class="section alt" id="comedero">
-    <div class="container">
-      <div class="section-head">
-        <p class="pill">Comedero inteligente</p>
-        <h2>Comedero real conectado</h2>
-        <p>Controla el comedero real desde aquí. Cuando el sensor ultrasónico detecta una mascota y sirve croquetas, o cuando pides agua, los animales 3D (si ya los abriste en <a href="#/modelos-3d">Modelos 3D</a>) también comen y beben.</p>
-      </div>
-      <iframe id="frameComedero" title="Panel del comedero" data-ruta-src="assets/panel-comedero.html" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
-    </div>
-  </section>
-
     </div>
     <div class="ruta" data-ruta="vlog" data-titulo="Vlog" hidden>
   <section class="section alt" id="vlog">

@@ -11,10 +11,10 @@ Navegador (Vercel, estático) <-- WSS 8084 -->  EMQX Cloud  <-- TLS 8883 -->  ES
 Sin servidor, sin backend y sin build. Las «rutas» son secciones de **una sola página** que se muestran según el hash de la URL: `index.html#/academia`, `#/petworld`… (`assets/js/router.js`).
 
 ```
-index.html               TODA la web: cabecera, 9 rutas (<div class="ruta" data-ruta="…">), pie
+index.html               TODA la web: cabecera, 8 rutas (<div class="ruta" data-ruta="…">), pie
 assets/css/              base.css (común) + un CSS por ruta
 assets/js/               router.js, nav.js, un JS por ruta, asistentes.js, comedero-relay.js
-assets/panel-comedero.html  panel MQTT (iframe dentro de la ruta Comedero; no es una ruta)
+assets/panel-comedero.html  panel MQTT (iframe al final de la ruta Modelos 3D; no es una ruta)
 assets/img/              imágenes en WebP (perros, gatos, vlog)
 assets/modelos3d/        animales y museo 3D (Three.js), en iframes bajo demanda
 assets/juegos/           juegos 3D del equipo (cargan al pulsar «Jugar»)
@@ -33,10 +33,10 @@ vercel.json  .vercelignore
 | Inicio | `index.html` o `index.html#/` |
 | Academia IA | `#/academia` |
 | PetWorld | `#/petworld` |
-| Modelos 3D | `#/modelos-3d` |
+| Modelos 3D + panel del comedero | `#/modelos-3d` |
 | Museo 3D | `#/museo-3d` |
 | Juegos 3D | `#/juegos-3d` |
-| Comedero | `#/comedero` |
+| Comedero | `#/comedero` (atajo: abre Modelos 3D y despliega el panel) |
 | Vlog | `#/vlog` |
 | Créditos | `#/creditos` |
 

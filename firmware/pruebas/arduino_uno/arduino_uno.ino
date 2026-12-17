@@ -12,6 +12,8 @@ const int SERVO_COMIDA_PIN = 7;  // servo normal (posicion)
 
 const int DISTANCIA_PRESENCIA = 30;          // cm
 const bool AUTO_INICIAL = true;
+const bool AGUA_EN_AUTO = true;              // al detectar: croquetas y, despues, agua
+const unsigned long RETRASO_AGUA_AUTO = 3000;  // ms entre las croquetas y el agua
 const int LECTURAS_PARA_CONFIRMAR = 2;       // lecturas seguidas para aceptar una deteccion
 const unsigned long INTERVALO_MEDIDA = 200;  // ms
 
@@ -36,6 +38,8 @@ bool comidaActiva = false;
 unsigned long inicioComida = 0;
 int faseAgua = 0;                            // 0 quieto, 1 ida, 2 abierto, 3 vuelta
 unsigned long inicioAgua = 0;
+bool aguaPendiente = false;
+unsigned long inicioEsperaAgua = 0;
 
 bool hayPresencia() { return distancia > 0 && distancia <= DISTANCIA_PRESENCIA; }
 
@@ -80,7 +84,10 @@ void medirDistancia() {
   if (!detectado && aVista >= LECTURAS_PARA_CONFIRMAR) {
     detectado = true;
     Serial.println("Deteccion");
-    if (automatico) servirCroquetas("auto");
+    if (automatico) {
+      servirCroquetas("auto");
+      if (AGUA_EN_AUTO) { aguaPendiente = true; inicioEsperaAgua = millis(); }
+    }
   }
   if (detectado && sinVista >= LECTURAS_PARA_CONFIRMAR) detectado = false;
 }
@@ -105,6 +112,7 @@ void loop() {
     else if (orden == 'm') { automatico = !automatico; Serial.println(automatico ? "Auto: ON" : "Auto: OFF"); }
   }
   revisarServos();
+  if (aguaPendiente && millis() - inicioEsperaAgua >= RETRASO_AGUA_AUTO) { aguaPendiente = false; servirAgua("auto"); }
   if (millis() - ultimaMedida >= INTERVALO_MEDIDA) { ultimaMedida = millis(); medirDistancia(); }
   if (millis() - ultimoInforme >= 2000) {
     ultimoInforme = millis();

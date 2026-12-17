@@ -21,7 +21,7 @@ Servos y sensor a 5 V de fuente externa con GND común. Diagrama: `img/diagrama_
 2. Subir `arduino_uno.ino`.
 3. Cada 2 s verás `dist=… presencia=… auto=… porciones=…`.
 4. Comandos por el Monitor Serie: `c` croquetas, `a` agua, `m` modo automático on/off.
-5. Acerca la mano a menos de 30 cm: el LED se enciende y, en modo auto, sale **una** porción por visita.
+5. Acerca la mano a menos de 30 cm: el LED se enciende y, en modo auto, sale **una** porción de croquetas por visita y, 3 s después, el agua (`AGUA_EN_AUTO`).
 
 ## Antes, prueba solo los servos
 `firmware/pruebas/test_servos/test_servos.ino` (para ESP8266, 115200) mueve D2 y D3 uno a uno e indica cuál. Sirve para saber qué servo es continuo y calibrar el centro.

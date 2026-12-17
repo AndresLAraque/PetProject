@@ -19,9 +19,12 @@ const char* T_CONEXION = "comedero/conexion";
 
 const int DISTANCIA_PRESENCIA = 30;          // cm
 
-// Modo automatico: al detectar algo cerca se sirven SOLO croquetas (el agua solo por orden desde la web).
+// Modo automatico: al detectar algo cerca se sirven croquetas y, si AGUA_EN_AUTO es true, agua unos segundos despues.
+// El agua tambien se puede pedir siempre desde la web (boton Agua), este o no el modo automatico.
 // Sin limites de porciones: solo se espera a que el servo termine la porcion en curso.
 const bool AUTO_INICIAL = true;
+const bool AGUA_EN_AUTO = true;                            // false = el agua solo por orden desde la web
+const unsigned long RETRASO_AGUA_AUTO = 3000;              // ms entre las croquetas y el agua (modo automatico)
 const int LECTURAS_PARA_CONFIRMAR = 2;                     // lecturas seguidas (~0.4 s) para aceptar una deteccion
 const unsigned long INTERVALO_MEDIDA = 200;                // ms entre lecturas del sensor
 
@@ -87,6 +90,8 @@ bool automatico = AUTO_INICIAL;
 bool detectado = false;                      // deteccion confirmada (con antirrebote)
 int aVista = 0, sinVista = 0;
 int porciones = 0;                           // porciones de croquetas servidas desde que arranco la placa
+bool aguaPendiente = false;                  // agua automatica en espera
+unsigned long inicioEsperaAgua = 0;
 
 bool hayPresencia() {
   return distancia > 0 && distancia <= DISTANCIA_PRESENCIA;
@@ -122,7 +127,10 @@ void medirDistancia() {
   if (!detectado && aVista >= LECTURAS_PARA_CONFIRMAR) {
     detectado = true;
     evento("deteccion");
-    if (automatico) servirCroquetas("auto");
+    if (automatico) {
+      servirCroquetas("auto");
+      if (AGUA_EN_AUTO) { aguaPendiente = true; inicioEsperaAgua = millis(); }
+    }
   }
   if (detectado && sinVista >= LECTURAS_PARA_CONFIRMAR) detectado = false;
 }
@@ -219,6 +227,10 @@ void loop() {
 
   croquetas.revisar();
   agua.revisar();
+  if (aguaPendiente && millis() - inicioEsperaAgua >= RETRASO_AGUA_AUTO) {
+    aguaPendiente = false;
+    if (!agua.activo()) { agua.servir(); evento("agua", "auto"); }
+  }
   if (millis() - ultimaMedida >= INTERVALO_MEDIDA) {
     ultimaMedida = millis();
     medirDistancia();

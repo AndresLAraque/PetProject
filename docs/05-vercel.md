@@ -16,7 +16,7 @@ Sitio 100 % estático: no hay build ni variables de entorno en Vercel (las clave
 `git push` → Vercel publica solo. Cada rama genera una vista previa.
 
 ## Rutas
-Una sola página: `https://TU-PROYECTO.vercel.app/#/academia`, `#/petworld`, `#/modelos-3d`, `#/museo-3d`, `#/juegos-3d`, `#/comedero`, `#/vlog`, `#/creditos`. Como el hash no llega al servidor, **no hacen falta rewrites** en `vercel.json`. El panel del comedero es `assets/panel-comedero.html`, cargado en un iframe.
+Una sola página: `https://TU-PROYECTO.vercel.app/#/academia`, `#/petworld`, `#/modelos-3d`, `#/museo-3d`, `#/juegos-3d`, `#/vlog`, `#/creditos`; `#/comedero` es un atajo que abre `#/modelos-3d` y despliega el panel. Como el hash no llega al servidor, **no hacen falta rewrites** en `vercel.json`. El panel del comedero es `assets/panel-comedero.html`, cargado en un iframe debajo de los animales (ruta Modelos 3D).
 
 ## Comprobaciones
 - Cada ruta abre con su hash (prueba también recargando la página estando en `#/vlog`).
