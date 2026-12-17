@@ -1,523 +1,35 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>IA LAB | Aprendemos con IA</title>
-  <meta name="description" content="IA LAB: proyecto colaborativo para aprender inteligencia artificial creando una exposición digital interactiva." />
-  <!-- Modelos 3D locales (Three.js) cargados desde recursos/modelos3d/ -->
-  <style>
-    :root{
-      --bg:#f6f8fc;
-      --surface:#ffffff;
-      --ink:#1f2a44;
-      --muted:#5b6b86;
-      --brand:#4f46e5;
-      --brand-2:#06b6d4;
-      --accent:#f59e0b;
-      --green:#10b981;
-      --rose:#f43f5e;
-      --radius:16px;
-      --shadow:0 8px 24px rgba(31,42,68,.08);
-      --max:1180px;
-    }
-    *{box-sizing:border-box}
-    html{scroll-behavior:smooth}
-    body{
-      margin:0;
-      font-family:'Nunito',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
-      color:var(--ink);
-      background:var(--bg);
-      line-height:1.6;
-    }
-    img{max-width:100%;display:block}
-    a{color:var(--brand)}
-    .container{width:min(var(--max), calc(100% - 48px)); margin:0 auto}
-    .pill{
-      display:inline-block; padding:6px 14px; border-radius:999px;
-      background:#eef2ff; color:var(--brand); font-weight:700; font-size:.85rem;
-      letter-spacing:.2px;
-    }
-    .section{padding:72px 0}
-    .section.alt{background:#eef3fb}
-    .section-head{margin-bottom:32px; max-width:760px}
-    .section-head h2{
-      font-size:clamp(1.8rem,4vw,2.6rem); margin:10px 0 10px; line-height:1.2;
-    }
-    .section-head p{color:var(--muted); font-size:1.05rem; margin:0}
-    .grid{display:grid; gap:24px}
-
-    /* Header */
-    .site-header{
-      position:sticky; top:0; z-index:100;
-      background:rgba(255,255,255,.92); backdrop-filter:blur(10px);
-      border-bottom:1px solid #e6eaf2;
-    }
-    .nav{
-      display:flex; align-items:center; justify-content:space-between;
-      gap:16px; min-height:72px; padding:10px 0;
-    }
-    .brand{
-      display:flex; align-items:center; gap:10px; text-decoration:none; color:var(--ink);
-      font-weight:800; font-size:1.4rem;
-    }
-    .brand-mark{
-      width:42px; height:42px; border-radius:12px; display:grid; place-items:center;
-      background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff; font-size:1.2rem;
-      box-shadow:0 6px 14px rgba(79,70,229,.3);
-    }
-    .brand span span{color:var(--brand)}
-    .nav-links{display:flex; gap:8px; flex-wrap:wrap; list-style:none; margin:0; padding:0}
-    .nav-links a{
-      text-decoration:none; color:var(--muted); font-weight:700; padding:10px 14px;
-      border-radius:10px; transition:.2s ease; font-size:.95rem;
-    }
-    .nav-links a:hover{color:var(--brand); background:#f0f3ff}
-    .menu-toggle{
-      display:none; border:1px solid #dbe3f0; background:#fff; color:var(--ink);
-      padding:10px 14px; border-radius:10px; font:inherit; font-weight:700; cursor:pointer;
-    }
-
-    /* Hero */
-    .hero{
-      padding:72px 0 56px;
-      background:
-        radial-gradient(ellipse 800px 400px at 10% 0%, #dbeafe 0%, transparent 70%),
-        radial-gradient(ellipse 600px 300px at 90% 20%, #cffafe 0%, transparent 70%),
-        linear-gradient(180deg,#f8faff 0%, var(--bg) 100%);
-      overflow:hidden;
-    }
-    .hero-inner{
-      display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center;
-    }
-    .hero h1{
-      font-size:clamp(2.2rem,5.5vw,3.6rem); line-height:1.1; margin:14px 0 18px;
-      letter-spacing:-.5px;
-    }
-    .hero h1 .highlight{
-      background:linear-gradient(135deg,var(--brand),var(--brand-2));
-      -webkit-background-clip:text; background-clip:text; color:transparent;
-    }
-    .hero .lead{font-size:1.15rem; color:var(--muted); max-width:600px; margin:0 0 28px}
-    .hero-actions{display:flex; gap:12px; flex-wrap:wrap; align-items:center}
-    .btn{
-      display:inline-flex; align-items:center; gap:8px; padding:14px 24px;
-      border-radius:12px; font-weight:800; text-decoration:none; border:2px solid transparent;
-      transition:.2s ease; font-size:1rem; cursor:pointer;
-    }
-    .btn-primary{background:var(--brand); color:#fff; box-shadow:0 8px 20px rgba(79,70,229,.28)}
-    .btn-primary:hover{transform:translateY(-2px); box-shadow:0 10px 24px rgba(79,70,229,.35)}
-    .btn-outline{background:#fff; color:var(--ink); border-color:#d7deea}
-    .btn-outline:hover{border-color:#bfc9db; background:#fafbfd}
-    .hero-stats{
-      display:flex; gap:28px; margin-top:32px; flex-wrap:wrap;
-    }
-    .stat{min-width:90px}
-    .stat strong{display:block; font-size:1.7rem; color:var(--brand); line-height:1}
-    .stat span{font-size:.9rem; color:var(--muted); font-weight:600}
-    .hero-visual{
-      background:#fff; border:1px solid #e6eaf2; border-radius:24px; padding:28px;
-      box-shadow:var(--shadow); position:relative;
-    }
-    .hero-visual .mock{
-      background:linear-gradient(180deg,#f0f4ff 0%, #eefcfb 100%);
-      border-radius:16px; padding:28px; min-height:320px;
-      display:flex; flex-direction:column; justify-content:center; gap:16px;
-    }
-    .mock-card{
-      background:#fff; border-radius:12px; padding:16px 18px; box-shadow:0 4px 12px rgba(31,42,68,.06);
-      display:flex; align-items:center; gap:14px;
-    }
-    .mock-icon{
-      width:46px; height:46px; border-radius:12px; display:grid; place-items:center;
-      font-size:1.3rem; flex-shrink:0;
-    }
-    .mock-card h3{margin:0; font-size:1rem}
-    .mock-card p{margin:2px 0 0; font-size:.85rem; color:var(--muted)}
-    .floating-badge{
-      position:absolute; top:-14px; right:24px; background:#fff; border:1px solid #e6eaf2;
-      padding:10px 16px; border-radius:14px; box-shadow:var(--shadow); font-weight:800;
-      font-size:.9rem; display:flex; align-items:center; gap:8px;
-    }
-    .dot{width:10px; height:10px; border-radius:50%; background:#22c55e; display:inline-block}
-
-    /* Cards / modules */
-    .modules-grid{grid-template-columns:repeat(2, 1fr)}
-    .module-card{
-      background:var(--surface); border:1px solid #e6eaf2; border-radius:var(--radius);
-      padding:28px; box-shadow:var(--shadow);
-    }
-    .module-tag{
-      display:inline-flex; align-items:center; gap:8px; font-weight:800; font-size:.8rem;
-      text-transform:uppercase; letter-spacing:.6px; margin-bottom:10px;
-    }
-    .module-tag .num{
-      width:28px; height:28px; border-radius:8px; display:grid; place-items:center;
-      color:#fff; font-size:.8rem;
-    }
-    .module-card h3{margin:4px 0 10px; font-size:1.35rem}
-    .module-card > p{color:var(--muted); margin:0 0 16px}
-    .topic-list{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:10px}
-    .topic-list li{
-      padding:12px 14px; background:#f7f9fd; border-radius:10px; border:1px solid #edf0f6;
-    }
-    .topic-list li strong{display:block; margin-bottom:2px; color:var(--ink)}
-    .topic-list li span{font-size:.9rem; color:var(--muted)}
-    .topic-example{
-      margin-top:16px; padding:18px; background:#fafbff; border:1px dashed #cfd8ea;
-      border-radius:12px;
-    }
-    .topic-example h4{margin:0 0 10px; font-size:1rem; color:var(--brand)}
-    .topic-example dl{margin:0; display:grid; gap:8px}
-    .topic-example dt{font-weight:800; font-size:.85rem; color:var(--ink)}
-    .topic-example dd{margin:2px 0 0; color:var(--muted); font-size:.92rem}
-    .prompt-box{
-      margin-top:10px; background:#1f2a44; color:#e8eefc; padding:12px 14px;
-      border-radius:10px; font-size:.88rem; font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .prompt-box small{display:block; color:#9fb0d6; font-family:'Nunito',sans-serif; font-weight:700; margin-bottom:4px}
-
-    /* PetWorld */
-    .pet-tabs{display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap}
-    .tab-btn{
-      padding:12px 22px; border-radius:12px; border:2px solid #dbe3f0; background:#fff;
-      font:inherit; font-weight:800; color:var(--muted); cursor:pointer; transition:.2s;
-    }
-    .tab-btn.active{background:var(--brand); color:#fff; border-color:var(--brand)}
-    .tab-btn:hover:not(.active){border-color:#b9c7e2; color:var(--ink)}
-    .pet-group{display:none}
-    .pet-group.active{display:block}
-    .pet-grid{grid-template-columns:repeat(5, 1fr)}
-    .pet-card{
-      background:#fff; border:1px solid #e6eaf2; border-radius:16px; overflow:hidden;
-      box-shadow:var(--shadow); display:flex; flex-direction:column;
-    }
-    .pet-photo{
-      aspect-ratio:4/3; background:linear-gradient(135deg,#e0e7ff,#cffafe);
-      display:grid; place-items:center; color:#64748b; font-weight:700; font-size:.9rem;
-      position:relative; overflow:hidden;
-    }
-    .pet-photo img{width:100%; height:100%; object-fit:cover}
-    .pet-photo .photo-placeholder{
-      padding:16px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;
-    }
-    .photo-placeholder .paw{font-size:2.2rem; line-height:1}
-    .pet-body{padding:18px; display:flex; flex-direction:column; gap:10px; flex:1}
-    .pet-body h3{margin:0; font-size:1.2rem}
-    .pet-meta{display:flex; flex-wrap:wrap; gap:6px}
-    .chip{
-      font-size:.72rem; font-weight:800; padding:4px 10px; border-radius:999px;
-      background:#f1f5f9; color:#475569; text-transform:uppercase; letter-spacing:.3px;
-    }
-    .chip.origin{background:#eef2ff; color:#4f46e5}
-    .pet-body p{margin:0; font-size:.88rem; color:var(--muted)}
-    .pet-body p strong{color:var(--ink)}
-    .pet-fact{
-      margin-top:auto; padding:10px 12px; background:#fffbeb; border-radius:10px;
-      font-size:.84rem; color:#92400e; border:1px solid #fde68a;
-    }
-    .pet-fact strong{color:#78350f}
-    .pet-note{
-      margin-top:24px; padding:16px 20px; background:#fff; border:1px solid #e6eaf2;
-      border-radius:12px; color:var(--muted); font-size:.95rem;
-    }
-    .pet-note strong{color:var(--ink)}
-
-    /* 3D */
-    .viewer-grid{grid-template-columns:repeat(2, 1fr)}
-    .viewer-card{
-      background:#fff; border:1px solid #e6eaf2; border-radius:var(--radius);
-      overflow:hidden; box-shadow:var(--shadow);
-    }
-    .viewer-card-header{
-      padding:18px 22px; border-bottom:1px solid #edf0f6;
-      display:flex; align-items:center; justify-content:space-between; gap:10px;
-    }
-    .viewer-card-header h3{margin:0; font-size:1.15rem}
-    .viewer-card-header p{margin:4px 0 0; color:var(--muted); font-size:.88rem}
-    model-viewer{
-      width:100%; height:380px; background:linear-gradient(180deg,#f0f4ff 0%, #e8eef8 100%);
-      display:block;
-    }
-    .viewer-fallback{
-      padding:14px 22px; font-size:.85rem; color:var(--muted); background:#fafbfd;
-      border-top:1px solid #edf0f6;
-    }
-    .viewer-fallback code{background:#eef2f7; padding:2px 6px; border-radius:5px; font-size:.82rem}
-    .viewer-tips{
-      margin-top:24px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
-    }
-
-    /* Museo 3D */
-    .museum-menu{
-      display:flex;
-      flex-wrap:wrap;
-      gap:10px;
-      margin:0 0 20px;
-    }
-    .museum-btn{
-      border:2px solid #dbe3f0;
-      background:#fff;
-      color:var(--muted);
-      padding:10px 14px;
-      border-radius:12px;
-      font:inherit;
-      font-weight:800;
-      cursor:pointer;
-      transition:.2s ease;
-    }
-    .museum-btn:hover{border-color:#b9c7e2; color:var(--ink);}
-    .museum-btn.active{
-      background:var(--brand);
-      color:#fff;
-      border-color:var(--brand);
-      box-shadow:0 6px 16px rgba(79,70,229,.2);
-    }
-    .museum-viewer .model-frame{height:560px;}
-    @media (max-width: 700px){
-      .museum-viewer .model-frame{height:420px;}
-    }
-    .tip{
-      background:#fff; border:1px solid #e6eaf2; border-radius:12px; padding:18px;
-    }
-    .tip .tip-icon{font-size:1.4rem; margin-bottom:6px}
-    .tip h4{margin:0 0 4px; font-size:.98rem}
-    .tip p{margin:0; color:var(--muted); font-size:.88rem}
-    .viewer-launch{
-      display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:8px;
-    }
-    .viewer-stage{display:none; margin-top:20px;}
-    .viewer-stage.show{display:block;}
-    .model-frame{
-      width:100%; height:420px; border:0; display:block;
-      background:linear-gradient(180deg,#f0f4ff 0%, #e8eef8 100%);
-    }
-    @media (max-width: 700px){
-      .model-frame{height:340px;}
-    }
-
-    /* Asistente 3D flotante */
-    .assistant-widget{
-      position:fixed; right:18px; bottom:18px; z-index:120;
-      display:flex; align-items:flex-end; gap:10px;
-      pointer-events:none;
-    }
-    .assistant-widget.left{left:18px; right:auto; flex-direction:row-reverse; align-items:flex-end;}
-    .assistant-widget.left .assistant-figure{width:260px; height:280px; filter:none;}
-    .assistant-widget.left .assistant-figure iframe{width:100%; height:100%; border:0; background:transparent;}
-    .assistant-bubble{
-      max-width:280px; background:#ffffff; color:var(--ink);
-      border:1px solid #e6eaf2; border-radius:16px 16px 4px 16px;
-      box-shadow:0 10px 28px rgba(31,42,68,.16);
-      padding:14px 16px; pointer-events:auto;
-      transform-origin:bottom right;
-      animation:assistantPop .25s ease;
-    }
-    .assistant-widget.left .assistant-bubble{border-radius:16px 16px 16px 4px; transform-origin:bottom left;}
-    .assistant-bubble .label{
-      display:inline-block; font-size:.72rem; font-weight:800; text-transform:uppercase;
-      letter-spacing:.4px; color:var(--brand); margin-bottom:6px;
-    }
-    .assistant-bubble p{margin:0; font-size:.92rem; line-height:1.45; color:var(--ink);}
-    .assistant-bubble .bubble-actions{margin-top:10px; display:flex; gap:8px; align-items:center; justify-content:space-between;}
-    .assistant-mini-btn{
-      border:0; background:#eef2ff; color:var(--brand); font:inherit; font-size:.78rem;
-      font-weight:800; padding:7px 10px; border-radius:999px; cursor:pointer;
-    }
-    .assistant-mini-btn:hover{background:#e0e7ff;}
-    .assistant-close{
-      border:0; background:transparent; color:#7b8aa3; font-size:1rem; cursor:pointer; padding:4px 6px; line-height:1;
-    }
-    .assistant-figure{
-      width:170px; height:220px; pointer-events:auto; flex:0 0 auto;
-      filter:drop-shadow(0 12px 20px rgba(31,42,68,.2));
-      cursor:pointer;
-    }
-    .assistant-figure iframe{
-      width:100%; height:100%; border:0; background:transparent; display:block;
-      pointer-events:auto;
-    }
-    .assistant-reopen{
-      position:fixed; right:18px; bottom:18px; z-index:119;
-      border:0; background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff;
-      padding:12px 16px; border-radius:999px; font:inherit; font-weight:800; cursor:pointer;
-      box-shadow:0 10px 24px rgba(79,70,229,.3); display:none;
-    }
-    .assistant-reopen.left{left:18px; right:auto;}
-    .assistant-reopen.show{display:inline-flex; align-items:center; gap:8px;}
-    @keyframes assistantPop{from{opacity:0; transform:translateY(8px) scale(.96);}to{opacity:1; transform:translateY(0) scale(1);}}
-    @media (max-width: 700px){
-      .assistant-widget{right:10px; bottom:10px; gap:6px;}
-      .assistant-widget.left{left:10px; right:auto;}
-      .assistant-figure{width:130px; height:170px;}
-      .assistant-widget.left .assistant-figure{width:190px; height:210px;}
-      .assistant-bubble{max-width:220px; padding:12px 13px;}
-      .assistant-bubble p{font-size:.85rem;}
-      .assistant-reopen.left{left:10px;}
-    }
-    @media (max-width: 420px){
-      .assistant-bubble{max-width:185px;}
-      .assistant-figure{width:115px; height:155px;}
-      .assistant-widget.left .assistant-figure{width:160px; height:180px;}
-    }
-
-    /* Vlog */
-    .vlog-menu{
-      display:flex;
-      flex-wrap:wrap;
-      gap:10px;
-      margin:0 0 20px;
-    }
-    .vlog-menu-btn{
-      border:2px solid #dbe3f0;
-      background:#fff;
-      color:var(--muted);
-      padding:10px 14px;
-      border-radius:12px;
-      font:inherit;
-      font-weight:800;
-      cursor:pointer;
-      transition:.2s ease;
-    }
-    .vlog-menu-btn:hover{border-color:#b9c7e2; color:var(--ink);}
-    .vlog-menu-btn.active{
-      background:var(--brand);
-      color:#fff;
-      border-color:var(--brand);
-      box-shadow:0 6px 16px rgba(79,70,229,.2);
-    }
-    .vlog-panel{display:none;}
-    .vlog-panel.active{display:block;}
-    .vlog-grid{
-      display:grid;
-      grid-template-columns:1fr;
-      gap:28px;
-    }
-    .vlog-card{
-      background:#fff;
-      border:1px solid #e6eaf2;
-      border-radius:var(--radius);
-      overflow:hidden;
-      box-shadow:var(--shadow);
-    }
-    .vlog-card img{
-      width:100%;
-      height:auto;
-      object-fit:contain;
-      padding:0;
-      background:#fff;
-      display:block;
-    }
-    .vlog-card figcaption{
-      padding:12px 14px;
-      font-size:.9rem;
-      color:var(--muted);
-      font-weight:700;
-      border-top:1px solid #edf0f6;
-      text-align:center;
-    }
-    .vlog-block{margin-top:10px;}
-    .vlog-block h3{margin:0 0 14px; font-size:1.4rem; color:var(--ink);}
-    .vlog-block p{margin:0 0 16px; color:var(--muted);}
-    .vlog-card.photo img{width:100%; height:auto; object-fit:contain; padding:0; background:#fff; display:block;}
-    /* Credits */
-
-
-    .credits-grid{grid-template-columns:1.2fr .8fr}
-    .credit-card{
-      background:#fff; border:1px solid #e6eaf2; border-radius:var(--radius);
-      padding:28px; box-shadow:var(--shadow);
-    }
-    .credit-card h3{margin:0 0 16px; font-size:1.2rem}
-    .team-list{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:14px}
-    .team-list li{
-      padding:16px; border-radius:12px; background:#f7f9fd; border:1px solid #edf0f6;
-    }
-    .team-list li strong{display:block; margin-bottom:4px}
-    .team-list li span{color:var(--muted); font-size:.9rem}
-    .team-badge{
-      display:inline-block; font-size:.72rem; font-weight:800; padding:4px 10px;
-      border-radius:999px; margin-bottom:8px; text-transform:uppercase; letter-spacing:.3px;
-    }
-    .badge-claude{background:#ede9fe; color:#6d28d9}
-    .badge-gemini{background:#dbeafe; color:#1d4ed8}
-    .badge-chatgpt{background:#d1fae5; color:#047857}
-    .badge-all{background:#fef3c7; color:#b45309}
-    .credits-meta{display:flex; flex-direction:column; gap:20px}
-    .meta-block h4{margin:0 0 10px; font-size:1rem}
-    .meta-block ul{margin:0; padding-left:20px; color:var(--muted)}
-    .meta-block li{margin-bottom:6px; font-size:.92rem}
-    .placeholder-note{
-      font-size:.85rem; color:var(--muted); font-style:italic; margin-top:10px;
-    }
-
-    /* Footer */
-    .site-footer{
-      padding:36px 0 48px; background:#1a2340; color:#d7deea; margin-top:0;
-    }
-    .footer-inner{
-      display:flex; justify-content:space-between; align-items:flex-start; gap:24px; flex-wrap:wrap;
-    }
-    .footer-brand{font-size:1.3rem; font-weight:800; color:#fff; margin-bottom:6px}
-    .footer-brand span{color:#a5b4fc}
-    .site-footer p{margin:0; color:#aab6cc}
-    .footer-motto{
-      font-size:1.1rem; font-weight:700; color:#fff; text-align:right;
-    }
-    .footer-motto small{display:block; color:#aab6cc; font-weight:600; font-size:.85rem; margin-top:4px}
-
-    /* Responsive */
-    @media (max-width: 1100px){
-      .pet-grid{grid-template-columns:repeat(3, 1fr)}
-    }
-    @media (max-width: 900px){
-      .hero-inner{grid-template-columns:1fr}
-      .hero-visual{max-width:640px}
-      .modules-grid,.viewer-grid,.credits-grid{grid-template-columns:1fr}
-      .viewer-tips{grid-template-columns:1fr}
-    }
-    @media (max-width: 700px){
-      .menu-toggle{display:inline-flex}
-      .nav-links{
-        display:none; width:100%; flex-direction:column; padding:8px 0 16px;
-      }
-      .nav-links.open{display:flex}
-      .nav{flex-wrap:wrap}
-      .pet-grid{grid-template-columns:repeat(2, 1fr)}
-      .footer-motto{text-align:left}
-    }
-    @media (max-width: 480px){
-      .pet-grid{grid-template-columns:1fr}
-      .container{width:min(var(--max), calc(100% - 32px))}
-      .section{padding:56px 0}
-    }
-  </style>
+  <meta name="description" content="IA LAB: proyecto colaborativo para aprender inteligencia artificial creando una exposición digital interactiva.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Ctext y=%27.9em%27 font-size=%2790%27%3E🤖%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/landing.css">
+  <link rel="stylesheet" href="assets/css/academia.css">
+  <link rel="stylesheet" href="assets/css/petworld.css">
+  <link rel="stylesheet" href="assets/css/visor.css">
+  <link rel="stylesheet" href="assets/css/vlog.css">
+  <link rel="stylesheet" href="assets/css/creditos.css">
+  <link rel="stylesheet" href="assets/css/asistentes.css">
 </head>
 <body>
-
-  <!-- ==================== HEADER / NAVEGACIÓN ==================== -->
   <header class="site-header">
     <div class="container nav">
-      <a class="brand" href="#inicio" aria-label="IA LAB inicio">
+      <a class="brand" href="#/" aria-label="IA LAB inicio">
         <div class="brand-mark" aria-hidden="true">🤖</div>
         <span>IA <span>LAB</span></span>
       </a>
       <button class="menu-toggle" id="menuToggle" aria-expanded="false" aria-controls="navLinks">Menú</button>
-      <ul class="nav-links" id="navLinks">
-        <li><a href="#inicio">Inicio</a></li>
-        <li><a href="#academia">Academia IA</a></li>
-        <li><a href="#petworld">PetWorld</a></li>
-        <li><a href="#experiencia-3d">Experiencia 3D</a></li>
-        <li><a href="#museo-3d">Museo 3D</a></li>
-        <li><a href="#juegos-3d">Juegos 3D</a></li>
-        <li><a href="#comedero">Comedero</a></li>
-<li><a href="#vlog">Vlog</a></li>
-<li><a href="#creditos">Créditos</a></li>
-      </ul>
+      <ul class="nav-links" id="navLinks"><li><a href="#/" data-nav="inicio">Inicio</a></li><li><a href="#/academia" data-nav="academia">Academia IA</a></li><li><a href="#/petworld" data-nav="petworld">PetWorld</a></li><li><a href="#/modelos-3d" data-nav="modelos-3d">Modelos 3D</a></li><li><a href="#/museo-3d" data-nav="museo-3d">Museo 3D</a></li><li><a href="#/juegos-3d" data-nav="juegos-3d">Juegos 3D</a></li><li><a href="#/comedero" data-nav="comedero">Comedero</a></li><li><a href="#/vlog" data-nav="vlog">Vlog</a></li><li><a href="#/creditos" data-nav="creditos">Créditos</a></li></ul>
     </div>
   </header>
 
-  <!-- ==================== INICIO / HERO ==================== -->
+  <!-- Una sola página: cada .ruta se muestra segun el hash de la URL (#/academia). Ver assets/js/router.js -->
+  <main id="app">
+    <div class="ruta" data-ruta="inicio" data-titulo="IA LAB | Aprendemos con IA" hidden>
   <section class="hero" id="inicio">
     <div class="container hero-inner">
       <div class="hero-copy">
@@ -528,8 +40,8 @@
           inteligencia artificial y lo ponemos en práctica con una experiencia interactiva sobre el mundo de las mascotas.
         </p>
         <div class="hero-actions">
-          <a class="btn btn-primary" href="#academia">Explorar Academia IA</a>
-          <a class="btn btn-outline" href="#petworld">Conocer PetWorld</a>
+          <a class="btn btn-primary" href="#/academia">Explorar Academia IA</a>
+          <a class="btn btn-outline" href="#/petworld">Conocer PetWorld</a>
         </div>
         <div class="hero-stats" aria-label="Resumen del proyecto">
           <div class="stat"><strong>4</strong><span>Módulos de IA</span></div>
@@ -566,9 +78,24 @@
       </div>
     </div>
   </section>
-
-  <!-- ==================== ACADEMIA IA ==================== -->
-  <section class="section" id="academia">
+  <section class="section alt" id="rutas">
+    <div class="container">
+      <div class="section-head"><p class="pill">Explora</p><h2>¿Qué quieres ver?</h2><p>Cada sección es una página aparte: solo se descarga lo que visitas.</p></div>
+      <div class="grid route-grid">
+<a class="route-card" href="#/academia"><span class="ico">📚</span><h3>Academia IA</h3><p>Conceptos y ejemplos de inteligencia artificial.</p></a>
+<a class="route-card" href="#/petworld"><span class="ico">🐾</span><h3>PetWorld</h3><p>Fichas de perros y gatos.</p></a>
+<a class="route-card" href="#/modelos-3d"><span class="ico">🧊</span><h3>Modelos 3D</h3><p>Animales interactivos para girar y acercar.</p></a>
+<a class="route-card" href="#/museo-3d"><span class="ico">🏛️</span><h3>Museo 3D</h3><p>Modelos creados por el equipo.</p></a>
+<a class="route-card" href="#/juegos-3d"><span class="ico">🎮</span><h3>Juegos 3D</h3><p>Videojuegos de los estudiantes.</p></a>
+<a class="route-card" href="#/comedero"><span class="ico">🍽️</span><h3>Comedero</h3><p>Comedero real conectado por MQTT.</p></a>
+<a class="route-card" href="#/vlog"><span class="ico">🎬</span><h3>Vlog</h3><p>Recursos visuales del proyecto.</p></a>
+<a class="route-card" href="#/creditos"><span class="ico">👥</span><h3>Créditos</h3><p>El equipo y las herramientas.</p></a>
+      </div>
+    </div>
+  </section>
+    </div>
+    <div class="ruta" data-ruta="academia" data-titulo="Academia IA" hidden>
+  <section class="section" style="min-height:70vh" id="academia">
     <div class="container">
       <div class="section-head">
         <p class="pill">Academia IA</p>
@@ -719,8 +246,8 @@
       </p>
     </div>
   </section>
-
-  <!-- ==================== PETWORLD ==================== -->
+    </div>
+    <div class="ruta" data-ruta="petworld" data-titulo="PetWorld" hidden>
   <section class="section alt" id="petworld">
     <div class="container">
       <div class="section-head">
@@ -743,7 +270,7 @@
 
           <article class="pet-card">
             <div class="pet-photo">
-              <img src="recursos/imagenes/perros/golden-retriever.png" alt="Golden Retriever" loading="lazy">
+              <img src="assets/img/perros/golden-retriever.webp" alt="Golden Retriever" loading="lazy" decoding="async">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Escocia</span><span class="chip">Grande</span></div>
@@ -757,7 +284,7 @@
 
           <article class="pet-card">
             <div class="pet-photo">
-              <img src="recursos/imagenes/perros/labrador-retriever.png" alt="Labrador Retriever" loading="lazy">
+              <img src="assets/img/perros/labrador-retriever.webp" alt="Labrador Retriever" loading="lazy" decoding="async">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Canadá</span><span class="chip">Grande</span></div>
@@ -771,7 +298,7 @@
 
           <article class="pet-card">
             <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
-              <img src="recursos/imagenes/perros/beagle.png" alt="Beagle" loading="lazy" style="object-fit:contain; padding:10px;">
+              <img src="assets/img/perros/beagle.webp" alt="Beagle" loading="lazy" decoding="async" style="object-fit:contain; padding:10px;">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Reino Unido</span><span class="chip">Mediano</span></div>
@@ -785,7 +312,7 @@
 
           <article class="pet-card">
             <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
-              <img src="recursos/imagenes/perros/poodle-caniche.png" alt="Poodle (Caniche)" loading="lazy" style="object-fit:contain; padding:10px;">
+              <img src="assets/img/perros/poodle-caniche.webp" alt="Poodle (Caniche)" loading="lazy" decoding="async" style="object-fit:contain; padding:10px;">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Francia / Alemania</span><span class="chip">Variable</span></div>
@@ -799,7 +326,7 @@
 
           <article class="pet-card">
             <div class="pet-photo">
-              <img src="recursos/imagenes/perros/bulldog-frances.png" alt="Bulldog Francés" loading="lazy">
+              <img src="assets/img/perros/bulldog-frances.webp" alt="Bulldog Francés" loading="lazy" decoding="async">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Francia</span><span class="chip">Pequeño</span></div>
@@ -820,7 +347,7 @@
 
           <article class="pet-card">
             <div class="pet-photo">
-              <img src="recursos/imagenes/gatos/siames.png" alt="Gato Siamés" loading="lazy">
+              <img src="assets/img/gatos/siames.webp" alt="Gato Siamés" loading="lazy" decoding="async">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Tailandia</span><span class="chip">Elegante</span></div>
@@ -834,7 +361,7 @@
 
           <article class="pet-card">
             <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
-              <img src="recursos/imagenes/gatos/persa.png" alt="Gato Persa" loading="lazy" style="object-fit:contain; padding:10px;">
+              <img src="assets/img/gatos/persa.webp" alt="Gato Persa" loading="lazy" decoding="async" style="object-fit:contain; padding:10px;">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Persia / Irán</span><span class="chip">Pelo largo</span></div>
@@ -848,7 +375,7 @@
 
           <article class="pet-card">
             <div class="pet-photo">
-              <img src="recursos/imagenes/gatos/maine-coon.png" alt="Gato Maine Coon" loading="lazy">
+              <img src="assets/img/gatos/maine-coon.webp" alt="Gato Maine Coon" loading="lazy" decoding="async">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Estados Unidos</span><span class="chip">Gran tamaño</span></div>
@@ -862,7 +389,7 @@
 
           <article class="pet-card">
             <div class="pet-photo">
-              <img src="recursos/imagenes/gatos/bengali.png" alt="Gato Bengalí" loading="lazy">
+              <img src="assets/img/gatos/bengali.webp" alt="Gato Bengalí" loading="lazy" decoding="async">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Estados Unidos</span><span class="chip">Activo</span></div>
@@ -876,7 +403,7 @@
 
           <article class="pet-card">
             <div class="pet-photo" style="background:linear-gradient(180deg,#f8fafc,#eef2f7);">
-              <img src="recursos/imagenes/gatos/british-shorthair.png" alt="Gato British Shorthair" loading="lazy" style="object-fit:contain; padding:10px;">
+              <img src="assets/img/gatos/british-shorthair.webp" alt="Gato British Shorthair" loading="lazy" decoding="async" style="object-fit:contain; padding:10px;">
             </div>
             <div class="pet-body">
               <div class="pet-meta"><span class="chip origin">Reino Unido</span><span class="chip">Robusto</span></div>
@@ -897,15 +424,15 @@
       </p>
     </div>
   </section>
-
-  <!-- ==================== EXPERIENCIA 3D ==================== -->
+    </div>
+    <div class="ruta" data-ruta="modelos-3d" data-titulo="Modelos 3D" hidden>
   <section class="section" id="experiencia-3d">
     <div class="container">
       <div class="section-head">
         <p class="pill">Experiencia 3D</p>
         <h2>Explora nuestros modelos en 3D</h2>
         <p>
-          Haz clic en el botón para cargar los dos modelos interactivos. Podrás girarlos, acercarlos y jugar con ellos.
+          Haz clic en el botón para cargar los modelos interactivos. Podrás girarlos, acercarlos y jugar con ellos.
         </p>
       </div>
 
@@ -926,7 +453,7 @@
               </div>
               <span class="chip">Interactivo</span>
             </div>
-            <iframe id="framePerro" class="model-frame" title="Modelo 3D de perro Max" loading="lazy" data-src="recursos/modelos3d/perro-3d.html"></iframe>
+            <iframe id="framePerro" class="model-frame" title="Modelo 3D de perro Max" loading="lazy" decoding="async" data-src="assets/modelos3d/perro-3d.html"></iframe>
             <div class="viewer-fallback">
               Arrastra para girar, usa la rueda para acercar y prueba los botones dentro del modelo.
             </div>
@@ -940,7 +467,7 @@
               </div>
               <span class="chip">Interactivo</span>
             </div>
-            <iframe id="frameGato" class="model-frame" title="Modelo 3D de gato realista" loading="lazy" data-src="recursos/modelos3d/gato-3d.html"></iframe>
+            <iframe id="frameGato" class="model-frame" title="Modelo 3D de gato realista" loading="lazy" decoding="async" data-src="assets/modelos3d/gato-3d.html"></iframe>
             <div class="viewer-fallback">
               Arrastra para girar y usa la rueda para acercar. El gato también reacciona dentro de la escena.
             </div>
@@ -954,7 +481,7 @@
               </div>
               <span class="chip">Interactivo</span>
             </div>
-            <iframe id="frameLoro" class="model-frame" title="Modelo 3D de loro" loading="lazy" data-src="recursos/modelos3d/loro-3d.html"></iframe>
+            <iframe id="frameLoro" class="model-frame" title="Modelo 3D de loro" loading="lazy" decoding="async" data-src="assets/modelos3d/loro-3d.html"></iframe>
             <div class="viewer-fallback">
               Arrastra para girar, usa la rueda para acercar y prueba los botones dentro del modelo.
             </div>
@@ -968,7 +495,7 @@
               </div>
               <span class="chip">Interactivo</span>
             </div>
-            <iframe id="frameHamster" class="model-frame" title="Modelo 3D de hámster" loading="lazy" data-src="recursos/modelos3d/hamster-3d.html"></iframe>
+            <iframe id="frameHamster" class="model-frame" title="Modelo 3D de hámster" loading="lazy" decoding="async" data-src="assets/modelos3d/hamster-3d.html"></iframe>
             <div class="viewer-fallback">
               Arrastra para girar, usa la rueda para acercar y prueba los botones dentro del modelo.
             </div>
@@ -982,7 +509,7 @@
               </div>
               <span class="chip">Interactivo</span>
             </div>
-            <iframe id="frameZorro" class="model-frame" title="Modelo 3D de zorro rojo en el bosque" loading="lazy" data-src="recursos/modelos3d/zorro-rojo-bosque.html"></iframe>
+            <iframe id="frameZorro" class="model-frame" title="Modelo 3D de zorro rojo en el bosque" loading="lazy" decoding="async" data-src="assets/modelos3d/zorro-rojo-bosque.html"></iframe>
             <div class="viewer-fallback">
               Arrastra para girar la cámara y usa los botones de la escena para ver al zorro descansar, caminar u olfatear.
             </div>
@@ -1009,8 +536,8 @@
       </div>
     </div>
   </section>
-
-  <!-- ==================== MUSEO DE MODELOS 3D ==================== -->
+    </div>
+    <div class="ruta" data-ruta="museo-3d" data-titulo="Museo 3D" hidden>
   <section class="section alt" id="museo-3d">
     <div class="container">
       <div class="section-head">
@@ -1020,14 +547,14 @@
       </div>
 
       <div class="museum-menu" aria-label="Modelos del museo 3D">
-        <button class="museum-btn active" data-museum-src="recursos/modelos3d/museo/robot-robi.html" data-museum-title="Robot Robi">🤖 Robot Robi</button>
-        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/perro-robot.html" data-museum-title="Perro Robot">🐶 Perro Robot</button>
-        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/eolia.html" data-museum-title="Eolia">🌬️ Eolia</button>
-        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/superheroe-3d.html" data-museum-title="Superhéroe 3D">🦸 Superhéroe</button>
-        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/robot-ayudante-3d.html" data-museum-title="Robot Ayudante">🛠️ Robot Ayudante</button>
-        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/aqua-bot.html" data-museum-title="Aqua-Bot">🌊 Aqua-Bot</button>
-        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/miko-gato-robot-3d.html" data-museum-title="Miko, el gato robot 3D">🐱 Miko (Gato Robot)</button>
-        <button class="museum-btn" data-museum-src="recursos/modelos3d/museo/robot-plateado-3d.html" data-museum-title="Robot plateado 3D">🤖 Robot Plateado</button>
+        <button class="museum-btn active" data-museum-src="assets/modelos3d/museo/robot-robi.html" data-museum-title="Robot Robi">🤖 Robot Robi</button>
+        <button class="museum-btn" data-museum-src="assets/modelos3d/museo/perro-robot.html" data-museum-title="Perro Robot">🐶 Perro Robot</button>
+        <button class="museum-btn" data-museum-src="assets/modelos3d/museo/eolia.html" data-museum-title="Eolia">🌬️ Eolia</button>
+        <button class="museum-btn" data-museum-src="assets/modelos3d/museo/superheroe-3d.html" data-museum-title="Superhéroe 3D">🦸 Superhéroe</button>
+        <button class="museum-btn" data-museum-src="assets/modelos3d/museo/robot-ayudante-3d.html" data-museum-title="Robot Ayudante">🛠️ Robot Ayudante</button>
+        <button class="museum-btn" data-museum-src="assets/modelos3d/museo/aqua-bot.html" data-museum-title="Aqua-Bot">🌊 Aqua-Bot</button>
+        <button class="museum-btn" data-museum-src="assets/modelos3d/museo/miko-gato-robot-3d.html" data-museum-title="Miko, el gato robot 3D">🐱 Miko (Gato Robot)</button>
+        <button class="museum-btn" data-museum-src="assets/modelos3d/museo/robot-plateado-3d.html" data-museum-title="Robot plateado 3D">🤖 Robot Plateado</button>
       </div>
 
       <div class="viewer-card museum-viewer">
@@ -1038,15 +565,15 @@
           </div>
           <span class="chip">Interactivo</span>
         </div>
-        <iframe id="museumFrame" class="model-frame" title="Modelo 3D del museo" loading="lazy" src="recursos/modelos3d/museo/robot-robi.html"></iframe>
+        <iframe id="museumFrame" class="model-frame" title="Modelo 3D del museo" data-ruta-src="assets/modelos3d/museo/robot-robi.html"></iframe>
         <div class="viewer-fallback">
           Selecciona un modelo con los botones para mostrarlo aquí.
         </div>
       </div>
     </div>
   </section>
-
-  <!-- ==================== JUEGOS 3D ==================== -->
+    </div>
+    <div class="ruta" data-ruta="juegos-3d" data-titulo="Juegos 3D" hidden>
   <section class="section" id="juegos-3d">
     <div class="container">
       <div class="section-head">
@@ -1056,15 +583,15 @@
       </div>
 
       <div class="museum-menu" aria-label="Juegos 3D del equipo">
-        <button class="museum-btn game-btn active" data-game-src="recursos/juegos-3d/Alejandro/Atrapa%20el%20cami%C3%B3n.html" data-game-title="Atrapa el camión (Alejandro)">🚚 Atrapa el camión</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Ethan/bloquelandia%20(1).html" data-game-title="Bloquelandia (Ethan)">🧱 Bloquelandia</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Joseph%20c/Zorro%20artico.html" data-game-title="Zorro ártico (Joseph)">🦊 Zorro ártico</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Juanda/Isla%20Dorada%20-%20Batalla%203D.html" data-game-title="Isla Dorada – Batalla 3D (Juanda)">🏝️ Isla Dorada</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Matias/terreneitor%20(1).html" data-game-title="Terreneitor (Matias)">🚜 Terreneitor</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Samara/no_parpadees.html" data-game-title="No parpadees (Samara)">👁️ No parpadees</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Samuel%20y%20Santiago/La%20gallina%20y%20la%20avenida.html" data-game-title="La gallina y la avenida (Samuel y Santiago)">🐔 Gallina y avenida</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Sergio/Tienda%20Navide%C3%B1a%203D.html" data-game-title="Tienda Navideña 3D (Sergio)">🎄 Tienda Navideña</button>
-        <button class="museum-btn game-btn" data-game-src="recursos/juegos-3d/Vhalery/Estudio%20Rouge.html" data-game-title="Estudio Rouge (Vhalery)">🎨 Estudio Rouge</button>
+        <button class="museum-btn game-btn active" data-game-src="assets/juegos/alejandro/atrapa-el-camion.html" data-game-title="Atrapa el camión (Alejandro)">🚚 Atrapa el camión</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/ethan/bloquelandia-1.html" data-game-title="Bloquelandia (Ethan)">🧱 Bloquelandia</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/joseph-c/zorro-artico.html" data-game-title="Zorro ártico (Joseph)">🦊 Zorro ártico</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/juanda/isla-dorada-batalla-3d.html" data-game-title="Isla Dorada – Batalla 3D (Juanda)">🏝️ Isla Dorada</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/matias/terreneitor-1.html" data-game-title="Terreneitor (Matias)">🚜 Terreneitor</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/samara/no-parpadees.html" data-game-title="No parpadees (Samara)">👁️ No parpadees</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/samuel-y-santiago/la-gallina-y-la-avenida.html" data-game-title="La gallina y la avenida (Samuel y Santiago)">🐔 Gallina y avenida</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/sergio/tienda-navidena-3d.html" data-game-title="Tienda Navideña 3D (Sergio)">🎄 Tienda Navideña</button>
+        <button class="museum-btn game-btn" data-game-src="assets/juegos/vhalery/estudio-rouge.html" data-game-title="Estudio Rouge (Vhalery)">🎨 Estudio Rouge</button>
       </div>
 
       <div class="viewer-card museum-viewer">
@@ -1075,7 +602,8 @@
           </div>
           <span class="chip">Juego 3D</span>
         </div>
-        <iframe id="gameFrame" class="model-frame" title="Juego 3D del equipo" loading="lazy" src="recursos/juegos-3d/Alejandro/Atrapa%20el%20cami%C3%B3n.html"></iframe>
+        <div class="launch-game" id="gameLaunchBox"><button class="btn btn-primary" id="gameLaunch" type="button">▶ Jugar</button><span style="color:var(--muted)">El juego se carga solo cuando lo pides, para que la página abra rápido.</span></div>
+        <iframe id="gameFrame" class="model-frame hidden" title="Juego 3D del equipo" data-src="assets/juegos/alejandro/atrapa-el-camion.html"></iframe>
         <div class="viewer-fallback">
           Selecciona un juego con los botones para mostrarlo aquí.
         </div>
@@ -1086,20 +614,21 @@
       </p>
     </div>
   </section>
-
-  <!-- ==================== COMEDERO ==================== -->
+    </div>
+    <div class="ruta" data-ruta="comedero" data-titulo="Comedero" hidden>
   <section class="section alt" id="comedero">
     <div class="container">
       <div class="section-head">
         <p class="pill">Comedero inteligente</p>
         <h2>Comedero real conectado</h2>
-        <p>Controla el comedero real desde aquí. Cuando el sensor ultrasónico detecta una mascota y sirve croquetas, o cuando pides agua, los animales de &laquo;Explora nuestros modelos 3D&raquo; también comen y beben.</p>
+        <p>Controla el comedero real desde aquí. Cuando el sensor ultrasónico detecta una mascota y sirve croquetas, o cuando pides agua, los animales 3D (si ya los abriste en <a href="#/modelos-3d">Modelos 3D</a>) también comen y beben.</p>
       </div>
-      <iframe id="frameComedero" title="Panel del comedero" src="comedero/index.html" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
+      <iframe id="frameComedero" title="Panel del comedero" data-ruta-src="assets/panel-comedero.html" style="width:100%;max-width:480px;height:880px;border:0;border-radius:24px;display:block;margin:0 auto"></iframe>
     </div>
   </section>
 
-  <!-- ==================== VLOG ==================== -->
+    </div>
+    <div class="ruta" data-ruta="vlog" data-titulo="Vlog" hidden>
   <section class="section alt" id="vlog">
     <div class="container">
       <div class="section-head">
@@ -1109,26 +638,26 @@
       </div>
 
       <div class="vlog-menu" aria-label="Secciones del vlog">
-        <button type="button" class="vlog-menu-btn active" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-que-es-ia').classList.add('active');">🧠 ¿Qué es la IA?</button>
-        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-tipos-ia').classList.add('active');">🧩 Tipos de IA</button>
-        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-automatizacion').classList.add('active');">⚙️ Automatización</button>
-        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-ia-vs-auto').classList.add('active');">⚖️ IA vs Automatización</button>
-        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-prompt').classList.add('active');">💬 Prompt</button>
-        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-chatbot').classList.add('active');">🤖 Chatbot</button>
-        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-chatbot-agentes').classList.add('active');">🆚 Chatbot vs Agentes de IA</button>
-        <button type="button" class="vlog-menu-btn" onclick="var m=this.closest('.vlog-menu');m.querySelectorAll('.vlog-menu-btn').forEach(function(b){b.classList.remove('active')});this.classList.add('active');document.querySelectorAll('#vlog .vlog-panel').forEach(function(p){p.classList.remove('active')});document.getElementById('vlog-alucinacion').classList.add('active');">🌀 Alucinación de IA</button>
+        <button type="button" class="vlog-menu-btn active" data-panel="vlog-que-es-ia">🧠 ¿Qué es la IA?</button>
+        <button type="button" class="vlog-menu-btn" data-panel="vlog-tipos-ia">🧩 Tipos de IA</button>
+        <button type="button" class="vlog-menu-btn" data-panel="vlog-automatizacion">⚙️ Automatización</button>
+        <button type="button" class="vlog-menu-btn" data-panel="vlog-ia-vs-auto">⚖️ IA vs Automatización</button>
+        <button type="button" class="vlog-menu-btn" data-panel="vlog-prompt">💬 Prompt</button>
+        <button type="button" class="vlog-menu-btn" data-panel="vlog-chatbot">🤖 Chatbot</button>
+        <button type="button" class="vlog-menu-btn" data-panel="vlog-chatbot-agentes">🆚 Chatbot vs Agentes de IA</button>
+        <button type="button" class="vlog-menu-btn" data-panel="vlog-alucinacion">🌀 Alucinación de IA</button>
       </div>
 
       <div class="vlog-panel active" id="vlog-que-es-ia">
         <div class="vlog-block">
           <h3>🧠 ¿Qué es la IA?</h3>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_5ed66d42a19feea1.jpeg" alt="¿Qué es la IA? 1" loading="lazy"><figcaption>¿Qué es la IA? (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_474e801ae4f726fb.jpeg" alt="¿Qué es la IA? 2" loading="lazy"><figcaption>¿Qué es la IA? (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_791d044f0b6c929e.jpeg" alt="¿Qué es la IA? 3" loading="lazy"><figcaption>¿Qué es la IA? (3)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_a2549a6994e75bc1.jpeg" alt="¿Qué es la IA? 4" loading="lazy"><figcaption>¿Qué es la IA? (4)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_fdac0239bc5f499c (1).jpeg" alt="¿Qué es la IA? 5" loading="lazy"><figcaption>¿Qué es la IA? (5)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/que-es-la-ia/Gemini_Generated_Image_fdac0239bc5f499c (2).jpeg" alt="¿Qué es la IA? 6" loading="lazy"><figcaption>¿Qué es la IA? (6)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/que-es-la-ia/gemini-5ed66d42.webp" alt="¿Qué es la IA? 1" loading="lazy" decoding="async"><figcaption>¿Qué es la IA? (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/que-es-la-ia/gemini-474e801a.webp" alt="¿Qué es la IA? 2" loading="lazy" decoding="async"><figcaption>¿Qué es la IA? (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/que-es-la-ia/gemini-791d044f.webp" alt="¿Qué es la IA? 3" loading="lazy" decoding="async"><figcaption>¿Qué es la IA? (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/que-es-la-ia/gemini-a2549a69.webp" alt="¿Qué es la IA? 4" loading="lazy" decoding="async"><figcaption>¿Qué es la IA? (4)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/que-es-la-ia/gemini-fdac0239-1.webp" alt="¿Qué es la IA? 5" loading="lazy" decoding="async"><figcaption>¿Qué es la IA? (5)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/que-es-la-ia/gemini-fdac0239-2.webp" alt="¿Qué es la IA? 6" loading="lazy" decoding="async"><figcaption>¿Qué es la IA? (6)</figcaption></figure>
           </div>
         </div>
       </div>
@@ -1138,11 +667,11 @@
           <h3>🧩 Tipos de IA</h3>
           <p>Generativa, visión artificial, asistente virtual y machine learning.</p>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_04d63b46b285ae98.jpeg" alt="Tipos de IA 1" loading="lazy"><figcaption>Tipos de IA (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_7f4e7c533b5703e3.jpeg" alt="Tipos de IA 2" loading="lazy"><figcaption>Tipos de IA (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_69d65e60c5338160.jpeg" alt="Tipos de IA 3" loading="lazy"><figcaption>Tipos de IA (3)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_98da180bf999eeb1.jpeg" alt="Tipos de IA 4" loading="lazy"><figcaption>Tipos de IA (4)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/tipos-de-ia/Gemini_Generated_Image_ee8c8dc6fca2f4b8.jpeg" alt="Tipos de IA 5" loading="lazy"><figcaption>Tipos de IA (5)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/tipos-de-ia/gemini-04d63b46.webp" alt="Tipos de IA 1" loading="lazy" decoding="async"><figcaption>Tipos de IA (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/tipos-de-ia/gemini-7f4e7c53.webp" alt="Tipos de IA 2" loading="lazy" decoding="async"><figcaption>Tipos de IA (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/tipos-de-ia/gemini-69d65e60.webp" alt="Tipos de IA 3" loading="lazy" decoding="async"><figcaption>Tipos de IA (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/tipos-de-ia/gemini-98da180b.webp" alt="Tipos de IA 4" loading="lazy" decoding="async"><figcaption>Tipos de IA (4)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/tipos-de-ia/gemini-ee8c8dc6.webp" alt="Tipos de IA 5" loading="lazy" decoding="async"><figcaption>Tipos de IA (5)</figcaption></figure>
           </div>
         </div>
       </div>
@@ -1151,12 +680,12 @@
         <div class="vlog-block">
           <h3>⚙️ Automatización</h3>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/1.jpeg" alt="Automatización 1" loading="lazy"><figcaption>Automatización (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/2.jpeg" alt="Automatización 2" loading="lazy"><figcaption>Automatización (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/3.jpeg" alt="Automatización 3" loading="lazy"><figcaption>Automatización (3)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/4.jpeg" alt="Automatización 4" loading="lazy"><figcaption>Automatización (4)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/5.jpeg" alt="Automatización 5" loading="lazy"><figcaption>Automatización (5)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/automatizacion/6.jpeg" alt="Automatización 6" loading="lazy"><figcaption>Automatización (6)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/automatizacion/1.webp" alt="Automatización 1" loading="lazy" decoding="async"><figcaption>Automatización (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/automatizacion/2.webp" alt="Automatización 2" loading="lazy" decoding="async"><figcaption>Automatización (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/automatizacion/3.webp" alt="Automatización 3" loading="lazy" decoding="async"><figcaption>Automatización (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/automatizacion/4.webp" alt="Automatización 4" loading="lazy" decoding="async"><figcaption>Automatización (4)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/automatizacion/5.webp" alt="Automatización 5" loading="lazy" decoding="async"><figcaption>Automatización (5)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/automatizacion/6.webp" alt="Automatización 6" loading="lazy" decoding="async"><figcaption>Automatización (6)</figcaption></figure>
           </div>
         </div>
       </div>
@@ -1165,9 +694,9 @@
         <div class="vlog-block">
           <h3>⚖️ IA vs Automatización</h3>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/ia-vs-automatizacion/Gemini_Generated_Image_0026eed4ea146bf0.jpeg" alt="IA vs Automatización 1" loading="lazy"><figcaption>IA vs Automatización (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/ia-vs-automatizacion/Gemini_Generated_Image_49addfd0b2975d8a.jpeg" alt="IA vs Automatización 2" loading="lazy"><figcaption>IA vs Automatización (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/ia-vs-automatizacion/Gemini_Generated_Image_381e1daa1309a51f.jpeg" alt="IA vs Automatización 3" loading="lazy"><figcaption>IA vs Automatización (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/ia-vs-automatizacion/gemini-0026eed4.webp" alt="IA vs Automatización 1" loading="lazy" decoding="async"><figcaption>IA vs Automatización (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/ia-vs-automatizacion/gemini-49addfd0.webp" alt="IA vs Automatización 2" loading="lazy" decoding="async"><figcaption>IA vs Automatización (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/ia-vs-automatizacion/gemini-381e1daa.webp" alt="IA vs Automatización 3" loading="lazy" decoding="async"><figcaption>IA vs Automatización (3)</figcaption></figure>
           </div>
         </div>
       </div>
@@ -1176,9 +705,9 @@
         <div class="vlog-block">
           <h3>💬 Prompt</h3>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/prompt/Gemini_Generated_Image_0d155096d08fb8b3.jpeg" alt="Prompt 1" loading="lazy"><figcaption>Prompt (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/prompt/Gemini_Generated_Image_9af5b47722926608.jpeg" alt="Prompt 2" loading="lazy"><figcaption>Prompt (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/prompt/Gemini_Generated_Image_9d4bbd14d157cc48.jpeg" alt="Prompt 3" loading="lazy"><figcaption>Prompt (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/prompt/gemini-0d155096.webp" alt="Prompt 1" loading="lazy" decoding="async"><figcaption>Prompt (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/prompt/gemini-9af5b477.webp" alt="Prompt 2" loading="lazy" decoding="async"><figcaption>Prompt (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/prompt/gemini-9d4bbd14.webp" alt="Prompt 3" loading="lazy" decoding="async"><figcaption>Prompt (3)</figcaption></figure>
           </div>
         </div>
       </div>
@@ -1187,9 +716,9 @@
         <div class="vlog-block">
           <h3>🤖 Chatbot</h3>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot/Gemini_Generated_Image_2221ac8ce2efbbdd.jpeg" alt="Chatbot 1" loading="lazy"><figcaption>Chatbot (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot/Gemini_Generated_Image_45887ab90c8b2d39.jpeg" alt="Chatbot 2" loading="lazy"><figcaption>Chatbot (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot/Gemini_Generated_Image_b0b1ae641d58b26d.jpeg" alt="Chatbot 3" loading="lazy"><figcaption>Chatbot (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/chatbot/gemini-2221ac8c.webp" alt="Chatbot 1" loading="lazy" decoding="async"><figcaption>Chatbot (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/chatbot/gemini-45887ab9.webp" alt="Chatbot 2" loading="lazy" decoding="async"><figcaption>Chatbot (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/chatbot/gemini-b0b1ae64.webp" alt="Chatbot 3" loading="lazy" decoding="async"><figcaption>Chatbot (3)</figcaption></figure>
           </div>
         </div>
       </div>
@@ -1198,9 +727,9 @@
         <div class="vlog-block">
           <h3>🆚 Chatbot vs Agentes de IA</h3>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot-vs-agentes-ia/1.png" alt="Chatbot vs Agentes de IA 1" loading="lazy"><figcaption>Chatbot vs Agentes de IA (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot-vs-agentes-ia/2.png" alt="Chatbot vs Agentes de IA 2" loading="lazy"><figcaption>Chatbot vs Agentes de IA (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/chatbot-vs-agentes-ia/3.png" alt="Chatbot vs Agentes de IA 3" loading="lazy"><figcaption>Chatbot vs Agentes de IA (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/chatbot-vs-agentes-ia/1.webp" alt="Chatbot vs Agentes de IA 1" loading="lazy" decoding="async"><figcaption>Chatbot vs Agentes de IA (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/chatbot-vs-agentes-ia/2.webp" alt="Chatbot vs Agentes de IA 2" loading="lazy" decoding="async"><figcaption>Chatbot vs Agentes de IA (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/chatbot-vs-agentes-ia/3.webp" alt="Chatbot vs Agentes de IA 3" loading="lazy" decoding="async"><figcaption>Chatbot vs Agentes de IA (3)</figcaption></figure>
           </div>
         </div>
       </div>
@@ -1209,14 +738,16 @@
         <div class="vlog-block">
           <h3>🌀 Alucinación de IA</h3>
           <div class="vlog-grid">
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/alucinacion-ia/1.png" alt="Alucinación de IA 1" loading="lazy"><figcaption>Alucinación de IA (1)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/alucinacion-ia/2.png" alt="Alucinación de IA 2" loading="lazy"><figcaption>Alucinación de IA (2)</figcaption></figure>
-            <figure class="vlog-card photo"><img src="recursos/imagenes/vlog/alucinacion-ia/3.png" alt="Alucinación de IA 3" loading="lazy"><figcaption>Alucinación de IA (3)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/alucinacion-ia/1.webp" alt="Alucinación de IA 1" loading="lazy" decoding="async"><figcaption>Alucinación de IA (1)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/alucinacion-ia/2.webp" alt="Alucinación de IA 2" loading="lazy" decoding="async"><figcaption>Alucinación de IA (2)</figcaption></figure>
+            <figure class="vlog-card photo"><img src="assets/img/vlog/alucinacion-ia/3.webp" alt="Alucinación de IA 3" loading="lazy" decoding="async"><figcaption>Alucinación de IA (3)</figcaption></figure>
           </div>
         </div>
       </div>
     </div>
   </section>
+    </div>
+    <div class="ruta" data-ruta="creditos" data-titulo="Créditos" hidden>
   <section class="section" id="creditos">
     <div class="container">
       <div class="section-head">
@@ -1284,7 +815,9 @@
       </div>
     </div>
   </section>
-  <!-- ==================== FOOTER ==================== -->
+    </div>
+  </main>
+
   <footer class="site-footer">
     <div class="container footer-inner">
       <div>
@@ -1299,255 +832,14 @@
     </div>
   </footer>
 
-  <!-- ==================== ASISTENTES 3D ==================== -->
-  <div class="assistant-widget left" id="assistantWidgetLeft" aria-live="polite">
-    <div class="assistant-figure" id="assistantFigureLeft" title="Gatito asistente">
-      <iframe id="assistantFrameLeft" src="recursos/modelos3d/gatito-asistente-v2.html" title="Asistente 3D Gatito" loading="lazy"></iframe>
-    </div>
-  </div>
-  <button class="assistant-reopen left" id="assistantReopenLeft" type="button" aria-label="Mostrar asistente gatito"><span aria-hidden="true">🐱</span> Mostrar gatito</button>
-
-  <div class="assistant-widget" id="assistantWidget" aria-live="polite">
-    <div class="assistant-bubble" id="assistantBubble">
-      <span class="label">Dato curioso</span>
-      <p id="assistantFact">Hola, soy Chad. Haz clic en "Otro dato" para conocer curiosidades sobre IA y mascotas.</p>
-      <div class="bubble-actions">
-        <button class="assistant-mini-btn" id="assistantNext" type="button">Otro dato</button>
-        <button class="assistant-close" id="assistantClose" type="button" aria-label="Ocultar asistente">✕</button>
-      </div>
-    </div>
-    <div class="assistant-figure" id="assistantFigure" title="Haz clic para ver otro dato curioso">
-      <iframe id="assistantFrame" src="recursos/modelos3d/asistente-3d.html" title="Asistente 3D Chad" loading="lazy"></iframe>
-    </div>
-  </div>
-  <button class="assistant-reopen" id="assistantReopen" type="button" aria-label="Mostrar asistente"><span aria-hidden="true">🤖</span> Mostrar asistente</button>
-  <!-- ==================== SCRIPTS ==================== -->
-  <script>
-    // Menú móvil
-    const toggle = document.getElementById('menuToggle');
-    const navLinks = document.getElementById('navLinks');
-    toggle.addEventListener('click', () => {
-      const open = navLinks.classList.toggle('open');
-      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    // Cerrar menú al hacer clic en un enlace (móvil)
-    navLinks.querySelectorAll('a').forEach(a => {
-      a.addEventListener('click', () => {
-        navLinks.classList.remove('open');
-        toggle.setAttribute('aria-expanded', 'false');
-      });
-    });
-
-    // Tabs de PetWorld (Perros / Gatos)
-    const tabButtons = document.querySelectorAll('.tab-btn');
-    const panels = document.querySelectorAll('.pet-group');
-    tabButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = btn.dataset.target;
-        tabButtons.forEach(b => { b.classList.remove('active'); b.setAttribute('aria-selected', 'false'); });
-        panels.forEach(p => p.classList.remove('active'));
-        btn.classList.add('active');
-        btn.setAttribute('aria-selected', 'true');
-        document.getElementById(target).classList.add('active');
-      });
-    });
-
-
-    // Museo 3D: botones para cambiar el modelo mostrado
-    const museumButtons = document.querySelectorAll('.museum-btn:not(.game-btn)');
-    const museumFrame = document.getElementById('museumFrame');
-    const museumTitle = document.getElementById('museumModelTitle');
-    museumButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const src = btn.dataset.museumSrc;
-        const title = btn.dataset.museumTitle || 'Modelo 3D';
-        museumButtons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (museumTitle) museumTitle.textContent = btn.textContent.trim();
-        if (museumFrame && src) museumFrame.src = src;
-        // En móviles ayuda a mantener visible el visor al cambiar
-        if (museumFrame) museumFrame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
-
-    // Juegos 3D: botones para cambiar el juego mostrado
-    const gameButtons = document.querySelectorAll('.game-btn');
-    const gameFrame = document.getElementById('gameFrame');
-    const gameTitle = document.getElementById('gameTitle');
-    gameButtons.forEach(btn => {
-      btn.addEventListener('click', () => {
-        const src = btn.dataset.gameSrc;
-        gameButtons.forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        if (gameTitle) gameTitle.textContent = btn.textContent.trim();
-        if (gameFrame && src) gameFrame.src = src;
-        if (gameFrame) gameFrame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-      });
-    });
-    });
-
-    // Mostrar modelos 3D al hacer clic (carga los iframes al entrar)
-    const showModelsBtn = document.getElementById('showModelsBtn');
-    const viewerStage = document.getElementById('viewerStage');
-    const modelFrames = [
-      document.getElementById('framePerro'),
-      document.getElementById('frameGato'),
-      document.getElementById('frameLoro'),
-      document.getElementById('frameHamster'),
-      document.getElementById('frameZorro')
-    ];
-    if (showModelsBtn && viewerStage) {
-      showModelsBtn.addEventListener('click', () => {
-        const willShow = !viewerStage.classList.contains('show');
-        viewerStage.classList.toggle('show', willShow);
-        showModelsBtn.setAttribute('aria-expanded', willShow ? 'true' : 'false');
-        showModelsBtn.innerHTML = willShow
-          ? '<span aria-hidden="true">🧊</span> Ocultar modelos 3D'
-          : '<span aria-hidden="true">🧊</span> Ver modelos 3D';
-        if (willShow) {
-          modelFrames.forEach(frame => {
-            if (frame && !frame.src) frame.src = frame.dataset.src;
-          });
-          // Scroll suave para que se vean los modelos al abrir
-          setTimeout(() => viewerStage.scrollIntoView({ behavior: 'smooth', block: 'nearest' }), 60);
-        }
-      });
-    }
-
-    // Asistente 3D (derecha): datos curiosos flotantes
-    const assistantFacts = [
-      'Los Golden Retriever fueron criados para recuperar presas en agua, por eso muchos aman nadar.',
-      'El olfato de un Beagle es tan potente que se usa en tareas de detección y rastreo.',
-      'Los gatos siameses son famosos por “conversar” con maullidos para comunicarse con las personas.',
-      'El Maine Coon es uno de los gatos domésticos más grandes y suele tener un carácter muy amigable.',
-      'La IA aprende con datos y ejemplos: por eso necesita información de buena calidad para responder mejor.',
-      'Un buen prompt es claro: dice el contexto, la tarea y el formato de respuesta que esperas.',
-      'La IA puede equivocarse con mucha seguridad; por eso siempre conviene verificar con otras fuentes.',
-      'Los perros Labrador suelen ser grandes compañeros de asistencia por su temperamento y capacidad de aprendizaje.'
-    ];
-
-    (function setupRightAssistant() {
-      const factEl = document.getElementById('assistantFact');
-      const nextBtn = document.getElementById('assistantNext');
-      const figure = document.getElementById('assistantFigure');
-      const widget = document.getElementById('assistantWidget');
-      const closeBtn = document.getElementById('assistantClose');
-      const reopenBtn = document.getElementById('assistantReopen');
-      const bubble = document.getElementById('assistantBubble');
-      if (!factEl || !widget) return;
-
-      let factIndex = -1;
-      let timer = null;
-      const INTERVAL = 10000;
-
-      function showFact(randomize = true) {
-        if (assistantFacts.length === 0) return;
-        if (randomize) {
-          let next = Math.floor(Math.random() * assistantFacts.length);
-          if (assistantFacts.length > 1 && next === factIndex) next = (next + 1) % assistantFacts.length;
-          factIndex = next;
-        } else {
-          factIndex = (factIndex + 1) % assistantFacts.length;
-        }
-        factEl.textContent = assistantFacts[factIndex];
-        if (bubble) { bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = ''; }
-      }
-
-      function startFacts() {
-        if (timer) clearInterval(timer);
-        timer = setInterval(() => {
-          if (widget.style.display === 'none') return;
-          showFact(false);
-        }, INTERVAL);
-      }
-
-      function restartFacts() {
-        showFact(true);
-        startFacts();
-      }
-
-      if (nextBtn) nextBtn.addEventListener('click', restartFacts);
-      if (figure) figure.addEventListener('click', restartFacts);
-      if (closeBtn && reopenBtn) {
-        closeBtn.addEventListener('click', () => {
-          widget.style.display = 'none';
-          reopenBtn.classList.add('show');
-          if (timer) { clearInterval(timer); timer = null; }
-        });
-        reopenBtn.addEventListener('click', () => {
-          widget.style.display = 'flex';
-          reopenBtn.classList.remove('show');
-          restartFacts();
-        });
-      }
-
-      setTimeout(() => { showFact(true); startFacts(); }, 1200);
-    })();
-
-    // Asistente gatito (izquierda): solo mostrar/ocultar (sin datos curiosos)
-    (function setupLeftAssistant() {
-      const widget = document.getElementById('assistantWidgetLeft');
-      const reopenBtn = document.getElementById('assistantReopenLeft');
-      if (!widget || !reopenBtn) return;
-      // Se muestra por defecto; botón de reapertura por si el usuario lo oculta desde dentro del iframe no aplica.
-      // Dejamos un acceso rápido para ocultarlo/mostrarlo con doble clic en el área del widget.
-      widget.addEventListener('dblclick', () => {
-        widget.style.display = 'none';
-        reopenBtn.classList.add('show');
-      });
-      reopenBtn.addEventListener('click', () => {
-        widget.style.display = 'flex';
-        reopenBtn.classList.remove('show');
-      });
-    })();
-
-  
-    // Comedero real -> animales 3D. El panel avisa; aqui se abren los modelos y cada animal come o bebe.
-    (function () {
-      const chip = document.getElementById('chipComedero');
-      const marcos = () => Array.from(document.querySelectorAll('iframe.model-frame'))
-        .filter(f => /modelos3d\/(perro|gato|loro|hamster|zorro)/.test(f.dataset.src || f.src || ''));
-      function enviar(f, d) {
-        const mandar = () => setTimeout(() => f.contentWindow && f.contentWindow.postMessage(d, '*'), 1500);
-        if (f.dataset.cargado === '1') f.contentWindow.postMessage(d, '*');
-        else f.addEventListener('load', () => { f.dataset.cargado = '1'; mandar(); }, { once: true });
-      }
-      marcos().forEach(f => f.addEventListener('load', () => { f.dataset.cargado = '1'; }));
-      window.addEventListener('message', function (e) {
-        const d = e.data;
-        if (!d) return;
-        if (d.tipo === 'comedero-estado' && chip) {
-          chip.className = d.online ? 'ok' : 'mal';
-          chip.textContent = '🐾 Comedero ' + (d.online ? 'en línea' : 'desconectado') +
-            (d.online && d.porciones !== undefined ? ' · ' + d.porciones + '/' + d.tope : '');
-          return;
-        }
-        if (d.tipo !== 'comedero' || !d.accion) return;
-        const boton = document.getElementById('showModelsBtn'), escena = document.getElementById('viewerStage');
-        if (boton && escena && !escena.classList.contains('show')) boton.click();   // abre y carga los modelos
-        marcos().forEach(f => {
-          if (!f.src && f.dataset.src) f.src = f.dataset.src;
-          enviar(f, d);
-        });
-      });
-      if (chip) chip.addEventListener('click', () => document.getElementById('comedero').scrollIntoView({ behavior: 'smooth' }));
-    })();
-</script>
-  <style>
-    #chipComedero{position:fixed;left:16px;bottom:16px;z-index:900;padding:9px 16px;border:0;border-radius:99px;
-      font:700 .85rem system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(31,42,68,.25);background:#475569;color:#fff}
-    #chipComedero.ok{background:#166534;color:#bbf7d0}
-    #chipComedero.mal{background:#7f1d1d;color:#fecaca}
-  </style>
-  <button id="chipComedero" type="button" title="Ir al panel del comedero">🐾 Comedero: sin conectar</button>
+  <a id="chipComedero" href="#/comedero" title="Ir al panel del comedero">🐾 Comedero: sin conectar</a>
+  <script src="assets/js/nav.js" defer></script>
+  <script src="assets/js/router.js" defer></script>
+  <script src="assets/js/petworld.js" defer></script>
+  <script src="assets/js/modelos3d.js" defer></script>
+  <script src="assets/js/visor.js" defer></script>
+  <script src="assets/js/vlog.js" defer></script>
+  <script src="assets/js/asistentes.js" defer></script>
+  <script src="assets/js/comedero-relay.js" defer></script>
 </body>
 </html>
-
-
-
-
-
-
-
-
-
-

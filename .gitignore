@@ -1,0 +1,9 @@
+# Claves: nunca al repositorio
+.env
+firmware/comedero/secrets.h
+# Vercel / herramientas
+.vercel
+node_modules
+*.rar
+*.zip
+.DS_Store

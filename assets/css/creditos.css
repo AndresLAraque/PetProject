@@ -1,0 +1,30 @@
+.credits-grid{grid-template-columns:1.2fr .8fr}
+.credit-card{
+      background:#fff; border:1px solid #e6eaf2; border-radius:var(--radius);
+      padding:28px; box-shadow:var(--shadow);
+    }
+.credit-card h3{margin:0 0 16px; font-size:1.2rem}
+.team-list{list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:14px}
+.team-list li{
+      padding:16px; border-radius:12px; background:#f7f9fd; border:1px solid #edf0f6;
+    }
+.team-list li strong{display:block; margin-bottom:4px}
+.team-list li span{color:var(--muted); font-size:.9rem}
+.team-badge{
+      display:inline-block; font-size:.72rem; font-weight:800; padding:4px 10px;
+      border-radius:999px; margin-bottom:8px; text-transform:uppercase; letter-spacing:.3px;
+    }
+.badge-claude{background:#ede9fe; color:#6d28d9}
+.badge-gemini{background:#dbeafe; color:#1d4ed8}
+.badge-chatgpt{background:#d1fae5; color:#047857}
+.badge-all{background:#fef3c7; color:#b45309}
+.credits-meta{display:flex; flex-direction:column; gap:20px}
+.meta-block h4{margin:0 0 10px; font-size:1rem}
+.meta-block ul{margin:0; padding-left:20px; color:var(--muted)}
+.meta-block li{margin-bottom:6px; font-size:.92rem}
+.placeholder-note{
+      font-size:.85rem; color:var(--muted); font-style:italic; margin-top:10px;
+    }
+@media (max-width: 900px){
+  .credits-grid{grid-template-columns:1fr}
+}

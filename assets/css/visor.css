@@ -1,0 +1,75 @@
+.viewer-grid{grid-template-columns:repeat(2, 1fr)}
+.viewer-card{
+      background:#fff; border:1px solid #e6eaf2; border-radius:var(--radius);
+      overflow:hidden; box-shadow:var(--shadow);
+    }
+.viewer-card-header{
+      padding:18px 22px; border-bottom:1px solid #edf0f6;
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+    }
+.viewer-card-header h3{margin:0; font-size:1.15rem}
+.viewer-card-header p{margin:4px 0 0; color:var(--muted); font-size:.88rem}
+model-viewer{
+      width:100%; height:380px; background:linear-gradient(180deg,#f0f4ff 0%, #e8eef8 100%);
+      display:block;
+    }
+.viewer-fallback{
+      padding:14px 22px; font-size:.85rem; color:var(--muted); background:#fafbfd;
+      border-top:1px solid #edf0f6;
+    }
+.viewer-fallback code{background:#eef2f7; padding:2px 6px; border-radius:5px; font-size:.82rem}
+.viewer-tips{
+      margin-top:24px; display:grid; grid-template-columns:repeat(3,1fr); gap:16px;
+    }
+.museum-menu{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin:0 0 20px;
+    }
+.museum-btn{
+      border:2px solid #dbe3f0;
+      background:#fff;
+      color:var(--muted);
+      padding:10px 14px;
+      border-radius:12px;
+      font:inherit;
+      font-weight:800;
+      cursor:pointer;
+      transition:.2s ease;
+    }
+.museum-btn:hover{border-color:#b9c7e2; color:var(--ink);}
+.museum-btn.active{
+      background:var(--brand);
+      color:#fff;
+      border-color:var(--brand);
+      box-shadow:0 6px 16px rgba(79,70,229,.2);
+    }
+.museum-viewer .model-frame{height:560px;}
+@media (max-width: 700px){
+  .museum-viewer .model-frame{height:420px;}
+}
+.tip{
+      background:#fff; border:1px solid #e6eaf2; border-radius:12px; padding:18px;
+    }
+.tip .tip-icon{font-size:1.4rem; margin-bottom:6px}
+.tip h4{margin:0 0 4px; font-size:.98rem}
+.tip p{margin:0; color:var(--muted); font-size:.88rem}
+.viewer-launch{
+      display:flex; align-items:center; gap:16px; flex-wrap:wrap; margin-bottom:8px;
+    }
+.viewer-stage{display:none; margin-top:20px;}
+.viewer-stage.show{display:block;}
+.model-frame{
+      width:100%; height:420px; border:0; display:block;
+      background:linear-gradient(180deg,#f0f4ff 0%, #e8eef8 100%);
+    }
+@media (max-width: 700px){
+  .model-frame{height:340px;}
+}
+@media (max-width: 900px){
+  .viewer-grid,.viewer-tips{grid-template-columns:1fr}
+}
+
+.launch-game{display:flex;align-items:center;justify-content:center;gap:12px;padding:18px;flex-wrap:wrap}
+.hidden{display:none!important}

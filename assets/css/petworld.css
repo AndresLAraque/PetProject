@@ -1,0 +1,48 @@
+.pet-tabs{display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap}
+.tab-btn{
+      padding:12px 22px; border-radius:12px; border:2px solid #dbe3f0; background:#fff;
+      font:inherit; font-weight:800; color:var(--muted); cursor:pointer; transition:.2s;
+    }
+.tab-btn.active{background:var(--brand); color:#fff; border-color:var(--brand)}
+.tab-btn:hover:not(.active){border-color:#b9c7e2; color:var(--ink)}
+.pet-group{display:none}
+.pet-group.active{display:block}
+.pet-grid{grid-template-columns:repeat(5, 1fr)}
+.pet-card{
+      background:#fff; border:1px solid #e6eaf2; border-radius:16px; overflow:hidden;
+      box-shadow:var(--shadow); display:flex; flex-direction:column;
+    }
+.pet-photo{
+      aspect-ratio:4/3; background:linear-gradient(135deg,#e0e7ff,#cffafe);
+      display:grid; place-items:center; color:#64748b; font-weight:700; font-size:.9rem;
+      position:relative; overflow:hidden;
+    }
+.pet-photo img{width:100%; height:100%; object-fit:cover}
+.pet-photo .photo-placeholder{
+      padding:16px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:8px;
+    }
+.photo-placeholder .paw{font-size:2.2rem; line-height:1}
+.pet-body{padding:18px; display:flex; flex-direction:column; gap:10px; flex:1}
+.pet-body h3{margin:0; font-size:1.2rem}
+.pet-meta{display:flex; flex-wrap:wrap; gap:6px}
+.pet-body p{margin:0; font-size:.88rem; color:var(--muted)}
+.pet-body p strong{color:var(--ink)}
+.pet-fact{
+      margin-top:auto; padding:10px 12px; background:#fffbeb; border-radius:10px;
+      font-size:.84rem; color:#92400e; border:1px solid #fde68a;
+    }
+.pet-fact strong{color:#78350f}
+.pet-note{
+      margin-top:24px; padding:16px 20px; background:#fff; border:1px solid #e6eaf2;
+      border-radius:12px; color:var(--muted); font-size:.95rem;
+    }
+.pet-note strong{color:var(--ink)}
+@media (max-width: 1100px){
+  .pet-grid{grid-template-columns:repeat(3, 1fr)}
+}
+@media (max-width: 700px){
+  .pet-grid{grid-template-columns:repeat(2, 1fr)}
+}
+@media (max-width: 480px){
+  .pet-grid{grid-template-columns:1fr}
+}

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Comedero</title>
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{min-height:100vh;display:grid;place-items:center;padding:20px;
+    font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0}
+  section{width:100%;max-width:420px;padding:28px 24px;text-align:center;
+    background:#1e293b;border-radius:24px;box-shadow:0 20px 50px #0006}
+  h1{font-size:1.2rem;font-weight:600;opacity:.85}
+  .oculto{display:none!important}
+  label{display:block;text-align:left;margin-top:14px;font-size:.85rem;opacity:.75}
+  input{width:100%;margin-top:4px;padding:12px;border:0;border-radius:10px;
+    background:#0f172a;color:#e2e8f0;font-size:1rem}
+  button{width:100%;margin-top:12px;padding:16px;border:0;border-radius:14px;
+    font-size:1.05rem;font-weight:600;cursor:pointer;background:#fbbf24;color:#0f172a}
+  button:disabled{background:#475569;color:#94a3b8;cursor:default}
+  #agua{background:#38bdf8}
+  .auto{background:#334155;color:#e2e8f0}
+  .auto.on{background:#22c55e;color:#052e16}
+  #salir{background:none;color:#94a3b8;font-size:.85rem;padding:8px;margin-top:18px}
+  #conexion{display:inline-block;margin-top:10px;padding:4px 12px;border-radius:99px;
+    font-size:.8rem;background:#475569}
+  #conexion.ok{background:#166534;color:#bbf7d0}
+  #conexion.mal{background:#7f1d1d;color:#fecaca}
+  #valor{font-size:4.2rem;font-weight:700;margin:14px 0 2px;font-variant-numeric:tabular-nums}
+  #valor small{font-size:1.4rem;font-weight:400;opacity:.7;margin-left:6px}
+  #estado{display:inline-block;padding:8px 18px;border-radius:99px;background:#334155;font-weight:600}
+  #estado.si{background:#22c55e;color:#052e16}
+  #estado.error{background:#ef4444;color:#fff}
+  #barra{height:14px;margin:22px 0 6px;border-radius:99px;background:#334155;position:relative;overflow:hidden}
+  #relleno{height:100%;width:0;background:#38bdf8;border-radius:99px;transition:width .25s}
+  #umbral{position:absolute;top:0;bottom:0;width:2px;background:#fbbf24}
+  .escala{display:flex;justify-content:space-between;font-size:.75rem;opacity:.6}
+  canvas{width:100%;height:150px;margin-top:20px;background:#0f172a;border-radius:12px}
+  .datos{display:flex;justify-content:space-around;margin-top:16px;font-size:.85rem}
+  .datos b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}
+  .datos span{opacity:.65}
+  #eventos{margin-top:16px;text-align:left;font-size:.8rem;opacity:.75;list-style:none;padding:0}
+  #error{margin-top:12px;color:#fca5a5;font-size:.85rem}
+</style>
+</head>
+<body>
+
+<section id="login">
+  <h1>Comedero</h1>
+  <form id="formulario" autocomplete="on">
+    <label>Servidor MQTT (ej. xxxx.emqxsl.com)
+      <input id="host" required autocapitalize="off" spellcheck="false"></label>
+    <label>Usuario
+      <input id="usuario" required autocomplete="username" autocapitalize="off"></label>
+    <label>Clave
+      <input id="clave" type="password" required autocomplete="current-password"></label>
+    <button type="submit">Entrar</button>
+  </form>
+  <p id="error"></p>
+</section>
+
+<section id="panel" class="oculto">
+  <h1>Comedero</h1>
+  <span id="conexion">Conectando...</span>
+  <div id="valor">--<small>cm</small></div>
+  <div id="estado">Esperando datos...</div>
+  <div id="barra"><div id="relleno"></div><div id="umbral"></div></div>
+  <div class="escala"><span>0</span><span>50</span><span>100 cm</span></div>
+  <canvas id="grafica" width="420" height="150"></canvas>
+  <div class="datos">
+    <div><b id="min">--</b><span>minimo</span></div>
+    <div><b id="prom">--</b><span>promedio</span></div>
+    <div><b id="max">--</b><span>maximo</span></div>
+  </div>
+  <button id="comida">Servir croquetas</button>
+  <button id="agua">Servir agua</button>
+  <button id="auto" class="auto">Modo automático</button>
+  <ul id="eventos"></ul>
+  <button id="salir">Salir</button>
+</section>
+
+<script src="vendor/mqtt.min.js"></script>   <!-- mqtt.js 5.10.1 local: sin depender de un CDN -->
+<script>
+  const T_ORDEN = 'comedero/orden', T_ESTADO = 'comedero/estado',
+        T_CONEXION = 'comedero/conexion', T_EVENTO = 'comedero/evento';
+  const MAX_CM = 100, PUNTOS = 60, SIN_DATOS_MS = 5000;
+  const $ = id => document.getElementById(id);
+
+  let cliente = null, placaOnline = false, ultimoEstado = 0, umbral = 30, autoActivo = false;
+  const historial = [];
+
+  // --- login: el servidor se recuerda; usuario y clave solo mientras la pestaña esté abierta
+  $('host').value = localStorage.getItem('host') || '';
+  const guardada = JSON.parse(sessionStorage.getItem('cred') || 'null');
+  if (guardada) conectar(guardada);
+
+  $('formulario').onsubmit = e => {
+    e.preventDefault();
+    const c = { host: $('host').value.trim().replace(/^[a-z]+:\/\//i, '').replace(/[:\/].*$/, ''),
+                usuario: $('usuario').value.trim(), clave: $('clave').value };
+    localStorage.setItem('host', c.host);
+    sessionStorage.setItem('cred', JSON.stringify({ host: c.host, usuario: c.usuario, clave: c.clave }));
+    $('clave').value = '';
+    conectar(c);
+  };
+
+  $('salir').onclick = () => {
+    sessionStorage.removeItem('cred');
+    if (cliente) cliente.end(true);
+    location.reload();
+  };
+
+  function conectar(c) {
+    $('error').textContent = '';
+    cliente = mqtt.connect('wss://' + c.host + ':8084/mqtt', {
+      username: c.usuario, password: c.clave,
+      clientId: 'web-' + Math.random().toString(16).slice(2, 10),
+      reconnectPeriod: 3000, connectTimeout: 10000
+    });
+    cliente.on('connect', () => {
+      $('login').classList.add('oculto');
+      $('panel').classList.remove('oculto');
+      cliente.subscribe([T_ESTADO, T_CONEXION, T_EVENTO]);
+      pintarConexion();
+    });
+    cliente.on('close', pintarConexion);
+    cliente.on('error', err => {
+      // clave o usuario incorrectos: volver al login
+      sessionStorage.removeItem('cred');
+      cliente.end(true);
+      $('panel').classList.add('oculto');
+      $('login').classList.remove('oculto');
+      $('error').textContent = 'No se pudo conectar: ' + (err.message || err);
+    });
+    cliente.on('message', (tema, datos) => {
+      const texto = datos.toString();
+      if (tema === T_CONEXION) { placaOnline = texto.trim() === 'online'; pintarConexion(); }
+      else if (tema === T_ESTADO) { try { recibirEstado(JSON.parse(texto)); } catch (e) {} }
+      else if (tema === T_EVENTO) { try { anotarEvento(JSON.parse(texto)); } catch (e) {} }
+    });
+  }
+
+  function pintarConexion() {
+    const el = $('conexion');
+    const broker = cliente && cliente.connected;
+    informarPadre(broker && placaOnline);
+    el.className = broker && placaOnline ? 'ok' : 'mal';
+    el.textContent = !broker ? 'Sin conexión al servidor'
+      : placaOnline ? 'Comedero en línea' : 'Comedero desconectado';
+  }
+
+  function recibirEstado(d) {
+    ultimoEstado = Date.now();
+    if (prevPorciones !== null && d.porciones > prevPorciones) avisar('croquetas');
+    if (prevPorciones !== null && d.agua && !prevAgua) avisar('agua');
+    prevPorciones = d.porciones; prevAgua = !!d.agua;
+    ultPorc = d.porciones; informarPadre(true);
+    umbral = d.umbral ?? umbral;
+    autoActivo = !!d.auto;
+    $('umbral').style.left = (umbral / MAX_CM * 100) + '%';
+    const ok = typeof d.distancia === 'number' && d.distancia >= 0;
+    $('valor').innerHTML = '';
+    $('valor').append(ok ? d.distancia.toFixed(1) : '--');
+    const u = document.createElement('small'); u.textContent = 'cm'; $('valor').append(u);
+    $('relleno').style.width = (ok ? Math.min(d.distancia, MAX_CM) : 0) + '%';
+    $('estado').className = !ok ? 'error' : d.presencia ? 'si' : '';
+    $('estado').textContent = !ok ? 'Sin lectura (revisa cables)' :
+      d.presencia ? 'Mascota presente' : 'Nadie cerca';
+    $('comida').disabled = !!d.croquetas;   // sin tope: solo se espera a que termine la porcion en curso
+    $('agua').disabled = !!d.agua;
+    $('auto').className = 'auto' + (autoActivo ? ' on' : '');
+    $('auto').textContent = 'Modo automático: ' + (autoActivo ? 'ACTIVADO' : 'apagado') +
+      (d.porciones !== undefined ? ' (' + d.porciones + ' porciones)' : '');
+    historial.push(ok ? d.distancia : -1);
+    if (historial.length > PUNTOS) historial.shift();
+    const v = historial.filter(x => x >= 0);
+    if (v.length) {
+      $('min').textContent = Math.min(...v).toFixed(1);
+      $('max').textContent = Math.max(...v).toFixed(1);
+      $('prom').textContent = (v.reduce((a, b) => a + b) / v.length).toFixed(1);
+    }
+    dibujar();
+  }
+
+  // Avisa a la pagina contenedora (IA LAB) para que los animales 3D coman o beban.
+  // Se llama por el evento de la placa y tambien al ver cambiar el estado; la pausa evita repetirlo.
+  const ultimoAviso = {};
+  function avisar(accion) {
+    if (!accion) return;
+    const ahora = Date.now();
+    if (ultimoAviso[accion] && ahora - ultimoAviso[accion] < 4000) return;
+    ultimoAviso[accion] = ahora;
+    emitir({ tipo: 'comedero', accion });
+  }
+  let prevPorciones = null, prevAgua = false;
+  let ultPorc;
+  // La pagina contenedora (assets/js/comedero-relay.js) escucha estos mensajes.
+  function emitir(msg) { if (window.parent !== window) window.parent.postMessage(msg, '*'); }
+  function informarPadre(online) { emitir({ tipo: 'comedero-estado', online: !!online, porciones: ultPorc }); }
+
+  function anotarEvento(e) {
+    // si la pagina esta dentro de IA LAB, avisarle para que los animales 3D coman o beban
+    avisar(e.tipo === 'porcion' ? 'croquetas' : e.tipo === 'agua' ? 'agua' : null);
+    const texto = e.tipo === 'deteccion' ? 'Se detectó una mascota'
+      : e.tipo === 'porcion' ? 'Porción servida (' + (e.origen || '?') + ')'
+      : e.tipo === 'agua' ? 'Agua servida (' + (e.origen || '?') + ')' : e.tipo;
+    const li = document.createElement('li');
+    li.textContent = new Date().toLocaleTimeString() + ' · ' + texto;
+    $('eventos').prepend(li);
+    while ($('eventos').children.length > 5) $('eventos').lastChild.remove();
+  }
+
+  function dibujar() {
+    const c = $('grafica'), g = c.getContext('2d'), w = c.width, h = c.height;
+    g.clearRect(0, 0, w, h);
+    const y = v => h - 8 - (Math.min(v, MAX_CM) / MAX_CM) * (h - 16);
+    g.strokeStyle = '#fbbf24'; g.setLineDash([4, 4]); g.beginPath();
+    g.moveTo(0, y(umbral)); g.lineTo(w, y(umbral)); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#38bdf8'; g.lineWidth = 2; g.beginPath();
+    let abierto = false;
+    historial.forEach((v, i) => {
+      const x = i * w / (PUNTOS - 1);
+      if (v < 0) { abierto = false; return; }
+      abierto ? g.lineTo(x, y(v)) : g.moveTo(x, y(v));
+      abierto = true;
+    });
+    g.stroke();
+  }
+
+  function ordenar(orden) {
+    if (cliente && cliente.connected) cliente.publish(T_ORDEN, JSON.stringify(orden), { qos: 0, retain: false });
+  }
+  $('comida').onclick = () => { $('comida').disabled = true; ordenar({ accion: 'croquetas' }); };
+  $('agua').onclick = () => { $('agua').disabled = true; ordenar({ accion: 'agua' }); };
+  $('auto').onclick = () => ordenar({ accion: 'auto', valor: !autoActivo });
+
+  // si dejan de llegar datos, avisar
+  setInterval(() => {
+    if (ultimoEstado && Date.now() - ultimoEstado > SIN_DATOS_MS) {
+      $('estado').className = 'error';
+      $('estado').textContent = 'Sin datos del comedero';
+    }
+  }, 1000);
+</script>
+</body>
+</html>

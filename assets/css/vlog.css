@@ -1,0 +1,58 @@
+.vlog-menu{
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+      margin:0 0 20px;
+    }
+.vlog-menu-btn{
+      border:2px solid #dbe3f0;
+      background:#fff;
+      color:var(--muted);
+      padding:10px 14px;
+      border-radius:12px;
+      font:inherit;
+      font-weight:800;
+      cursor:pointer;
+      transition:.2s ease;
+    }
+.vlog-menu-btn:hover{border-color:#b9c7e2; color:var(--ink);}
+.vlog-menu-btn.active{
+      background:var(--brand);
+      color:#fff;
+      border-color:var(--brand);
+      box-shadow:0 6px 16px rgba(79,70,229,.2);
+    }
+.vlog-panel{display:none;}
+.vlog-panel.active{display:block;}
+.vlog-grid{
+      display:grid;
+      grid-template-columns:1fr;
+      gap:28px;
+    }
+.vlog-card{
+      background:#fff;
+      border:1px solid #e6eaf2;
+      border-radius:var(--radius);
+      overflow:hidden;
+      box-shadow:var(--shadow);
+    }
+.vlog-card img{
+      width:100%;
+      height:auto;
+      object-fit:contain;
+      padding:0;
+      background:#fff;
+      display:block;
+    }
+.vlog-card figcaption{
+      padding:12px 14px;
+      font-size:.9rem;
+      color:var(--muted);
+      font-weight:700;
+      border-top:1px solid #edf0f6;
+      text-align:center;
+    }
+.vlog-block{margin-top:10px;}
+.vlog-block h3{margin:0 0 14px; font-size:1.4rem; color:var(--ink);}
+.vlog-block p{margin:0 0 16px; color:var(--muted);}
+.vlog-card.photo img{width:100%; height:auto; object-fit:contain; padding:0; background:#fff; display:block;}

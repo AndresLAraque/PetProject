@@ -1,0 +1,6 @@
+.env
+.env.example
+firmware
+docs
+scripts
+*.md
