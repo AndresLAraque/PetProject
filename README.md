@@ -21,7 +21,6 @@ assets/juegos/           juegos 3D del equipo (cargan al pulsar «Jugar»)
 assets/vendor/           mqtt.min.js 5.10.1 local (sin CDN)
 firmware/comedero/       sketch FINAL del ESP8266 (MQTT)     <- el que se sube a la placa
 firmware/pruebas/        arduino_uno (sketch + simulación Tinkercad, probar antes del ESP) y test_servos
-firmware/legado/         versión antigua con página web local (ya no se usa)
 docs/                    guías paso a paso (empieza por 01)
 scripts/                 generar_secrets.py, optimizar_imagenes.py
 .env / .env.example      claves de WiFi, EMQX, GitHub y Vercel (el .env NO se sube)
